@@ -35,17 +35,49 @@ class DemoRsbsaFarmerSeeder extends Seeder
             ]);
         }
 
-        foreach (['Rice', 'Corn'] as $crop) {
-            for ($index = 1; $index <= 10; $index++) {
-                $number = sprintf('RSBSA-DEMO-%s-%04d', strtoupper($crop), $index);
-                RsbsaFarmer::firstOrCreate(['rsbsa_number' => $number], [
-                    'full_name' => sprintf('Demo %s Farmer %02d', $crop, $index),
-                    'address' => 'Purok '.(1 + ($index - 1) % 4),
-                    'barangay' => $barangays[($index - 1) % count($barangays)],
-                    'birthdate' => sprintf('%04d-01-15', 1990 - $index),
+        $riceAndCornNames = [
+            'Rice' => [
+                'Rogelio Ramos Villareal',
+                'Maribel Flores Alvarado',
+                'Ernesto Cruz Salcedo',
+                'Lucia Reyes Manalo',
+                'Danilo Aquino Mercado',
+                'Carmen Torres Villanueva',
+                'Roberto Garcia Dela Peña',
+                'Evelyn Bautista Navarro',
+                'Felix Santos Macaraeg',
+                'Teresa Lim Hernandez',
+            ],
+            'Corn' => [
+                'Alfredo Mendoza Caballero',
+                'Lourdes Morales Soriano',
+                'Bernardo Castillo Roldan',
+                'Rosalia Dizon Samonte',
+                'Nestor Valdez Evangelista',
+                'Elena Ramos Santiago',
+                'Eduardo Perez Galang',
+                'Milagros Lopez De Guzman',
+                'Vicente Rosario Tolentino',
+                'Gloria Rivera Estrella',
+            ],
+        ];
+
+        foreach ($riceAndCornNames as $crop => $fullNames) {
+            foreach ($fullNames as $index => $fullName) {
+                $sequence = $index + 1;
+                $number = sprintf('RSBSA-DEMO-%s-%04d', strtoupper($crop), $sequence);
+                $record = RsbsaFarmer::firstOrCreate(['rsbsa_number' => $number], [
+                    'full_name' => $fullName,
+                    'address' => 'Purok '.(1 + $index % 4),
+                    'barangay' => $barangays[$index % count($barangays)],
+                    'birthdate' => sprintf('%04d-01-15', 1990 - $sequence),
                     'crop_type' => $crop,
-                    'land_size' => 1 + ($index - 1) * 0.25,
+                    'land_size' => 1 + $index * 0.25,
                 ]);
+
+                if ($record->full_name === sprintf('Demo %s Farmer %02d', $crop, $sequence)) {
+                    $record->update(['full_name' => $fullName]);
+                }
             }
         }
     }

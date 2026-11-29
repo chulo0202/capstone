@@ -139,7 +139,18 @@ OCR);
     public function test_admin_can_look_up_the_demo_rsbsa_record_without_creating_an_account(): void
     {
         $this->seed(DemoRsbsaFarmerSeeder::class);
+        RsbsaFarmer::where('rsbsa_number', 'RSBSA-DEMO-RICE-0001')
+            ->update(['full_name' => 'Demo Rice Farmer 01']);
         $this->seed(DemoRsbsaFarmerSeeder::class);
+
+        $this->assertDatabaseHas('rsbsa_farmers', [
+            'rsbsa_number' => 'RSBSA-DEMO-RICE-0001',
+            'full_name' => 'Rogelio Ramos Villareal',
+        ]);
+        $this->assertDatabaseHas('rsbsa_farmers', [
+            'rsbsa_number' => 'RSBSA-DEMO-CORN-0001',
+            'full_name' => 'Alfredo Mendoza Caballero',
+        ]);
 
         $data = ['rsbsa_number' => 'RSBSA-DEMO-0001'];
         $url = route('admin.farmers.rsbsa-lookup');
