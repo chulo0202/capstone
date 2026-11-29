@@ -201,8 +201,6 @@ class ProgramController extends Controller
                 'array',
             ],
 
-            'eligibility.critical_requirements' => ['sometimes', 'array', 'list'],
-            'eligibility.critical_requirements.*' => [Rule::in(array_keys(EligibilityRule::REQUIREMENTS))],
             'eligibility.crop_types' => [
                 'nullable',
                 'array',
@@ -311,8 +309,13 @@ class ProgramController extends Controller
                 'requires_rsbsa' => $request->boolean('eligibility.requires_rsbsa'),
                 'requires_association' => $request->boolean('eligibility.requires_association'),
                 'requires_4ps' => $request->boolean('eligibility.requires_4ps'),
-                'critical_requirements' => $eligibility['critical_requirements'] ?? [],
             ];
+
+            $attributes['critical_requirements'] = array_keys(array_filter([
+                'crop_types' => ! empty($attributes['crop_types']),
+                'min_land_size' => $attributes['min_land_size'] !== null,
+                'max_land_size' => $attributes['max_land_size'] !== null,
+            ]));
 
             if ($rule) {
                 $rule->update($attributes);

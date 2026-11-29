@@ -13,7 +13,7 @@ class BenefitRecommendationScheduleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_critical_requirements_override_partial_eligibility(): void
+    public function test_crop_and_land_rules_are_critical_without_a_separate_setting(): void
     {
         [$user, $benefit] = $this->createScenario();
         $program = $benefit->program;
@@ -29,7 +29,6 @@ class BenefitRecommendationScheduleTest extends TestCase
                 'crop_types' => ['Corn'],
                 'min_land_size' => 1,
                 'requires_rsbsa' => true,
-                'critical_requirements' => ['crop_types', 'min_land_size'],
             ],
         ])->assertSessionHasNoErrors();
 

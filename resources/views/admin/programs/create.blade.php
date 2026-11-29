@@ -277,7 +277,7 @@
 
                             <small>
                                 Set the requirements that a farmer must meet
-                                to qualify for the selected benefit.
+                                to qualify for the selected benefit. Farmers outside the allowed crops or land-size limits are Not Eligible.
                             </small>
 
                         </div>
@@ -458,23 +458,6 @@
 
                         </div>
 
-
-                        <fieldset class="mt-3 mb-4">
-                            <legend class="fs-6 fw-semibold">Critical Requirements</legend>
-                            <p class="small text-muted">Mark any requirement configured above as critical. A farmer who fails a critical requirement is Not Eligible. Rules left unset above are optional.</p>
-                            <div class="row g-2">
-                                @foreach (\App\Models\EligibilityRule::REQUIREMENTS as $key => $label)
-                                    <div class="col-sm-6">
-                                        <div class="form-check">
-                                            <input type="checkbox" class="form-check-input" id="critical-{{ $key }}"
-                                                name="eligibility[critical_requirements][]" value="{{ $key }}"
-                                                @checked(in_array($key, (array) old('eligibility.critical_requirements', []), true))>
-                                            <label class="form-check-label" for="critical-{{ $key }}">{{ $label }}</label>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </fieldset>
 
                         <div class="d-flex gap-2">
 
@@ -1072,14 +1055,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         }
 
-
-        const criticalLabels = Array.from(
-            document.querySelectorAll('[name="eligibility[critical_requirements][]"]:checked'),
-            input => input.labels[0].textContent.trim()
-        );
-        if (criticalLabels.length) {
-            requirements.push('Critical: ' + criticalLabels.join(', '));
-        }
 
         document.getElementById('reviewRequirements').textContent =
             requirements.length
