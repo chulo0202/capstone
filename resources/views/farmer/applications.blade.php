@@ -472,7 +472,7 @@ APPLICATION HISTORY
                                 @elseif ($application->isPcicClaim() && !$application->hasOfficialPcicApproval())
                                     <span class="small text-muted">Awaiting PCIC approval</span>
 
-                                @else
+                                @elseif (in_array($application->program?->name, \App\Models\Program::DISTRIBUTION_PROGRAMS, true))
 
                                     <span class="small text-success fw-semibold">
 
@@ -481,6 +481,8 @@ APPLICATION HISTORY
 
                                     </span>
 
+                                @else
+                                    <span class="small text-muted">—</span>
                                 @endif
 
                             @elseif($application->status === 'rejected')

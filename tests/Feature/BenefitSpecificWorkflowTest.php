@@ -1077,6 +1077,12 @@ class BenefitSpecificWorkflowTest extends TestCase
             'benefit' => $benefit->id,
         ]))->assertOk();
 
+        $repeat = $this->makeBenefitApplication($farmer, $program, $benefit, 'approved');
+        $this->postJson('/api/qr/verify', ['token' => $farmer->qr_code_token])
+            ->assertOk()
+            ->assertJsonCount(1, 'approved_applications')
+            ->assertJsonPath('approved_applications.0.application_id', $application->id);
+
         $scan = ['token' => $farmer->qr_code_token, 'application_id' => $application->id];
         $this->postJson('/api/qr/release', $scan)->assertConflict();
         $this->post(route('admin.distributions.release'), ['application_id' => $application->id])
@@ -1097,7 +1103,6 @@ class BenefitSpecificWorkflowTest extends TestCase
         $this->postJson('/api/qr/release', $scan)->assertConflict();
         $this->assertSame('completed', $batch->fresh()->status);
 
-        $repeat = $this->makeBenefitApplication($farmer, $program, $benefit, 'approved');
         $this->postJson('/api/qr/release', ['token' => $farmer->qr_code_token, 'application_id' => $repeat->id])
             ->assertConflict()
             ->assertJsonPath('message', 'Benefit already released for this application.');

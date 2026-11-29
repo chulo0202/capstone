@@ -29,8 +29,12 @@ class QRVerificationController extends Controller
             ->where('farmer_id', $farmer->id)
             ->where('status', 'approved')
             ->whereHas('program', fn ($program) => $program->whereIn('name', Program::DISTRIBUTION_PROGRAMS))
+            ->withExists('activeDistributionAssignment')
+            ->orderByDesc('active_distribution_assignment_exists')
             ->latest('applied_at')
-            ->get();
+            ->latest('id')
+            ->get()
+            ->unique(fn (Application $application) => $application->program_id.':'.$application->program_benefit_id);
 
         $approvedApplications = $applications->map(function (Application $application) use ($releases) {
             return [
