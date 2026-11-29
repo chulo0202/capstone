@@ -126,14 +126,13 @@
 
                 {{-- CONTACT NUMBER --}}
                 <div class="col-md-6">
-                    <label class="form-label" for="contact-number">Contact Number</label>
+                    <label class="form-label" for="contact-number">Contact Number (optional)</label>
                     <input type="text" name="contact_number" inputmode="numeric" pattern="[0-9]{11}"
                         oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"
                            id="contact-number"
                            class="form-control"
                            value="{{ old('contact_number', $farmer->contact_number) }}"
-                           placeholder="09XXXXXXXXX"
-                           required>
+                           placeholder="09XXXXXXXXX">
                     @error('contact_number')<div class="text-danger small">{{ $message }}</div>@enderror
                 </div>
 

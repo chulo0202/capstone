@@ -197,9 +197,17 @@ class BenefitSpecificWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Program / Benefit');
 
-        $this->actingAs($admin)
+        $details = route('admin.applications.show', $approved);
+        $this->get($details)->assertOk()
+            ->assertSee('Review Application')
+            ->assertSee('data-review-url="'.route('admin.applications.approve', $approved).'"', false)
+            ->assertSee('data-review-url="'.route('admin.applications.reject', $approved).'"', false);
+
+        $this->from($details)
             ->patch(route('admin.applications.approve', $approved))
+            ->assertRedirect($details)
             ->assertSessionHas('success');
+        $this->get($details)->assertOk()->assertDontSee('Review Application');
 
         $this->patch(route('admin.applications.reject', $rejected))
             ->assertSessionHasErrorsIn('applicationRejection', 'remarks');

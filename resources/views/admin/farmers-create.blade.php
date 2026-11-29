@@ -75,12 +75,12 @@
                 </div>
 
                 <div class="col-md-6">
-                    <label class="form-label">Contact Number <span class="text-danger" aria-hidden="true">*</span></label>
+                    <label class="form-label">Contact Number (optional)</label>
                     <input type="text" name="contact_number" inputmode="numeric" pattern="[0-9]{11}"
                         oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"
                            class="form-control"
                            value="{{ old('contact_number') }}"
-                           placeholder="09XXXXXXXXX" required>
+                           placeholder="09XXXXXXXXX">
                     @error('contact_number')<div class="text-danger small">{{ $message }}</div>@enderror
                 </div>
 
@@ -266,7 +266,7 @@
                         @foreach(config('farmer_associations', []) as $association)
                             <option value="{{ $association }}"
                                 {{ old('farmer_association') === $association ? 'selected' : '' }}>
-                                {{ $association }}
+                                {{ $association === 'Aguilala' ? 'AQUILALA IA' : mb_strtoupper($association) }}
                             </option>
                         @endforeach
                     </select>

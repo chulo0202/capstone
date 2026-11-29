@@ -34,5 +34,19 @@ class DemoRsbsaFarmerSeeder extends Seeder
                 'land_size' => 1.25 + $index * 0.25,
             ]);
         }
+
+        foreach (['Rice', 'Corn'] as $crop) {
+            for ($index = 1; $index <= 10; $index++) {
+                $number = sprintf('RSBSA-DEMO-%s-%04d', strtoupper($crop), $index);
+                RsbsaFarmer::firstOrCreate(['rsbsa_number' => $number], [
+                    'full_name' => sprintf('Demo %s Farmer %02d', $crop, $index),
+                    'address' => 'Purok '.(1 + ($index - 1) % 4),
+                    'barangay' => $barangays[($index - 1) % count($barangays)],
+                    'birthdate' => sprintf('%04d-01-15', 1990 - $index),
+                    'crop_type' => $crop,
+                    'land_size' => 1 + ($index - 1) * 0.25,
+                ]);
+            }
+        }
     }
 }

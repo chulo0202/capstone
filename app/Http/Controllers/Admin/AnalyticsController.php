@@ -372,34 +372,6 @@ class AnalyticsController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Program Performance Summary
-        |--------------------------------------------------------------------------
-        */
-
-        $programPerformanceSummary = (clone $programQuery)
-            ->withCount([
-                'applications' => $periodRecords,
-                'distributions' => $periodRecords,
-            ])
-            ->get()
-            ->map(function ($program) use ($recommendationQuery) {
-
-                $eligible = (clone $recommendationQuery)
-                    ->where('program_id', $program->id)
-                    ->where('eligibility_status', 'eligible')
-                    ->distinct()
-                    ->count('farmer_id');
-
-                return (object) [
-                    'program' => $program,
-                    'applications_count' => $program->applications_count,
-                    'eligible_count' => $eligible,
-                    'distributions_count' => $program->distributions_count,
-                ];
-            });
-
-        /*
-        |--------------------------------------------------------------------------
         | 05 - DESCRIPTIVE ANALYTICS & TRENDS
         |--------------------------------------------------------------------------
         */
@@ -510,9 +482,6 @@ class AnalyticsController extends Controller
 
             'distributionLogs' =>
                 $distributionLogs,
-
-            'programPerformanceSummary' =>
-                $programPerformanceSummary,
 
             /*
             | Trends

@@ -226,6 +226,35 @@
         </div>
     </div>
 
+    @if ($application->status === 'pending')
+        <section class="card border-0 shadow-sm" aria-labelledby="review-application-heading">
+            <div class="card-body p-3 p-md-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div>
+                    <h2 id="review-application-heading" class="h5 mb-1">Review Application</h2>
+                    <p class="text-muted small mb-0">Choose a decision after reviewing the submitted information.</p>
+                </div>
+                <div class="d-grid d-sm-flex gap-2 col-12 col-sm-auto">
+                    @foreach (['approve' => ['btn-success', 'bi-check-lg'], 'reject' => ['btn-outline-danger', 'bi-x-lg']] as $action => [$style, $icon])
+                        <button type="button" class="btn {{ $style }} px-3"
+                            data-bs-toggle="modal" data-bs-target="#rejectApplicationModal"
+                            data-review-url="{{ route('admin.applications.'.$action, $application) }}"
+                            data-review-action="{{ $action }}"
+                            data-requires-attachment="{{ (int) $application->requiresDecisionAttachment() }}"
+                            data-application-id="{{ $application->id }}"
+                            data-farmer-name="{{ $application->farmer?->full_name }}">
+                            <i class="bi {{ $icon }} me-1" aria-hidden="true"></i>
+                            {{ ucfirst($action) }}
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
 </div>
+
+@if ($application->status === 'pending')
+    @include('admin.applications.review-modal')
+@endif
 
 @endsection

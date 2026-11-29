@@ -118,7 +118,7 @@ class FarmerController extends Controller
             'full_name' => 'required|string|max:255',
             'address' => 'required|string|max:500',
             'barangay' => 'required|string|max:255',
-            'contact_number' => 'required|digits:11',
+            'contact_number' => 'nullable|digits:11',
             'birthdate' => 'required|date|before:today',
             'crop_type' => 'required|string|max:255',
             'land_size' => 'required|numeric|min:0.01',
@@ -194,7 +194,7 @@ class FarmerController extends Controller
                     'full_name' => $validated['full_name'],
                     'address' => $validated['address'],
                     'barangay' => $validated['barangay'],
-                    'contact_number' => $validated['contact_number'],
+                    'contact_number' => $validated['contact_number'] ?? '',
                     'birthdate' => $validated['birthdate'],
                     'crop_type' => $validated['crop_type'],
                     'land_size' => $validated['land_size'],
@@ -291,7 +291,7 @@ public function update(Request $request, Farmer $farmer): RedirectResponse
         // Farmer information
         'address' => 'required|string|max:500',
         'barangay' => 'required|string|max:255',
-        'contact_number' => 'required|digits:11',
+        'contact_number' => 'nullable|digits:11',
         'birthdate' => 'required|date|before:today',
         'land_size' => 'required|numeric|min:0.01',
 
@@ -318,7 +318,7 @@ public function update(Request $request, Farmer $farmer): RedirectResponse
     $farmerData = [
         'address' => $validated['address'],
         'barangay' => $validated['barangay'],
-        'contact_number' => $validated['contact_number'],
+        'contact_number' => array_key_exists('contact_number', $validated) ? ($validated['contact_number'] ?? '') : $farmer->contact_number,
         'birthdate' => $validated['birthdate'],
         'land_size' => $validated['land_size'],
 

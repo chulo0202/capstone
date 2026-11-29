@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -200,6 +201,8 @@ class ProgramController extends Controller
                 'array',
             ],
 
+            'eligibility.critical_requirements' => ['sometimes', 'array', 'list'],
+            'eligibility.critical_requirements.*' => [Rule::in(array_keys(EligibilityRule::REQUIREMENTS))],
             'eligibility.crop_types' => [
                 'nullable',
                 'array',
@@ -308,6 +311,7 @@ class ProgramController extends Controller
                 'requires_rsbsa' => $request->boolean('eligibility.requires_rsbsa'),
                 'requires_association' => $request->boolean('eligibility.requires_association'),
                 'requires_4ps' => $request->boolean('eligibility.requires_4ps'),
+                'critical_requirements' => $eligibility['critical_requirements'] ?? [],
             ];
 
             if ($rule) {
@@ -335,14 +339,7 @@ class ProgramController extends Controller
                 'description' => $validated['description'],
                 'start_at' => $validated['start_at'],
                 'end_at' => $validated['end_at'],
-                'eligibility_snapshot' => json_encode([
-                    'crop_types' => $eligibility['crop_types'] ?? null,
-                    'min_land_size' => $eligibility['min_land_size'] ?? null,
-                    'max_land_size' => $eligibility['max_land_size'] ?? null,
-                    'requires_rsbsa' => $request->boolean('eligibility.requires_rsbsa'),
-                    'requires_association' => $request->boolean('eligibility.requires_association'),
-                    'requires_4ps' => $request->boolean('eligibility.requires_4ps'),
-                ], JSON_THROW_ON_ERROR),
+                'eligibility_snapshot' => json_encode($attributes, JSON_THROW_ON_ERROR),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -407,6 +404,8 @@ class ProgramController extends Controller
             'benefits.*.eligibility_configured' => 'sometimes|boolean',
 
             'global_eligibility' => 'sometimes|array',
+            'global_eligibility.critical_requirements' => ['sometimes', 'array', 'list'],
+            'global_eligibility.critical_requirements.*' => [Rule::in(array_keys(EligibilityRule::REQUIREMENTS))],
             'global_eligibility.crop_types' => 'nullable|array',
             'global_eligibility.crop_types.*' => 'nullable|string|max:100',
             'global_eligibility.min_land_size' => 'nullable|numeric|min:0',
@@ -418,6 +417,8 @@ class ProgramController extends Controller
 
             'benefit_rules' => 'sometimes|array',
             'benefit_rules.*.program_benefit_id' => 'required|integer|distinct',
+            'benefit_rules.*.critical_requirements' => ['sometimes', 'array', 'list'],
+            'benefit_rules.*.critical_requirements.*' => [Rule::in(array_keys(EligibilityRule::REQUIREMENTS))],
             'benefit_rules.*.crop_types' => 'nullable|array',
             'benefit_rules.*.crop_types.*' => 'nullable|string|max:100',
             'benefit_rules.*.min_land_size' => 'nullable|numeric|min:0',
@@ -743,6 +744,7 @@ class ProgramController extends Controller
             'requires_rsbsa' => $request->boolean("{$prefix}.requires_rsbsa"),
             'requires_association' => $request->boolean("{$prefix}.requires_association"),
             'requires_4ps' => $request->boolean("{$prefix}.requires_4ps"),
+            ...array_intersect_key($ruleData, ['critical_requirements' => true]),
         ];
     }
 

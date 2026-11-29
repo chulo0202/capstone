@@ -66,7 +66,7 @@ class ProfileTest extends TestCase
                 'full_name' => 'Test Farmer',
                 'address' => 'Bulan, Sorsogon',
                 'barangay' => 'Zone I Pob.',
-                'contact_number' => '09123456789',
+                'contact_number' => '',
                 'birthdate' => '2000-01-01',
                 'crop_type' => 'Rice',
                 'land_size' => 1.5,
@@ -77,6 +77,11 @@ class ProfileTest extends TestCase
         $response->assertSessionHasNoErrors();
 
         $response->assertRedirect();
+        $this->assertDatabaseHas('farmers', [
+            'user_id' => $user->id,
+            'contact_number' => '',
+            'profile_completed' => true,
+        ]);
     }
 
     public function test_farmer_downloads_a_centered_png_from_an_existing_svg_qr_code(): void

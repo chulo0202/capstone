@@ -69,7 +69,7 @@ class ProfileController extends Controller
                   'in:A. Bonifacio,Abad Santos,Aguinaldo,Antipolo,Beguin,Bical,Bonga,Butag,Cadandanan,Calomagon,Calpi,Cocok-Cabitan,Daganas,Danao,Dolos,E. Quirino,Fabrica,Gate,Benigno S. Aquino,Inararan,J. Gerona,J.P. Laurel,Jamorawon,Lajong,Libertad,Magsaysay,Managanaga,Marinab,Nasuje,Montecalvario,N. Roque,Namo,Obrero,Osmeña,Otavi,Padre Diaz,Palale,Quezon,R. Gerona,Recto,M. Roxas,Sagrada,San Francisco,San Isidro,San Juan Bag-o,San Juan Daan,San Rafael,San Ramon,San Vicente,Santa Remedios,Santa Teresita,Sigad,Somagongsong,G. Del Pilar,Taromata,Zone I Pob.,Zone II Pob.,Zone III Pob.,Zone IV Pob.,Zone V Pob.,Zone VI Pob.,Zone VII Pob.,Zone VIII Pob.',
                  ],
             'contact_number' => [
-                  'required',
+                  'nullable',
                   'digits:11',
                   ],
             'birthdate' => 'required|date|before:today',
@@ -90,6 +90,9 @@ class ProfileController extends Controller
             'farmer_photo' => 'nullable|image|mimes:jpg,jpeg,png|max:5120',
         ]);
 
+        $validated['contact_number'] = array_key_exists('contact_number', $validated)
+            ? ($validated['contact_number'] ?? '')
+            : ($user->farmer?->contact_number ?? '');
         $validated['association_membership'] = $isAssociationMember;
         $validated['farmer_association'] = $isAssociationMember
             ? $validated['farmer_association']

@@ -80,6 +80,8 @@ class FarmerCreationRsbsaTest extends TestCase
             'land_size' => $data['land_size'],
         ]);
 
+        unset($data['contact_number']);
+
         $this->actingAs($admin)
             ->post(route('admin.farmers.store'), $data)
             ->assertRedirect(route('admin.farmers.index'));
@@ -88,6 +90,7 @@ class FarmerCreationRsbsaTest extends TestCase
             'full_name' => $data['full_name'],
             'rsbsa_number' => $data['rsbsa_number'],
             'rsbsa_status' => true,
+            'contact_number' => '',
         ]);
 
         $farmer = Farmer::where('rsbsa_number', $data['rsbsa_number'])->firstOrFail();
@@ -95,7 +98,7 @@ class FarmerCreationRsbsaTest extends TestCase
         $this->get(route('admin.farmers.edit', $farmer))
             ->assertOk()
             ->assertSee('max="'.today()->subDay()->toDateString().'"', false)
-            ->assertSee($data['contact_number']);
+            ->assertSee('Contact Number (optional)');
     }
 
     public function test_admin_can_read_name_and_birthdate_from_national_id(): void
@@ -154,7 +157,12 @@ OCR);
                 'rsbsa_number' => 'RSBSA-DEMO-0001',
             ]);
 
-        $this->assertDatabaseCount('rsbsa_farmers', 20);
+        $this->assertDatabaseCount('rsbsa_farmers', 40);
+        foreach (['Rice', 'Corn'] as $crop) {
+            $this->assertSame(10, RsbsaFarmer::where('crop_type', $crop)
+                ->where('rsbsa_number', 'like', 'RSBSA-DEMO-'.strtoupper($crop).'-%')
+                ->count());
+        }
         $this->assertDatabaseCount('farmers', 0);
     }
 

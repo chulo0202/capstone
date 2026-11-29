@@ -32,7 +32,7 @@ $fourPsMembership = (bool) ($farmer?->four_ps_membership);
 // when we already have the core fields saved. Falls back gracefully if
 // profile_completed hasn't been set on the record yet.
 $isComplete = isset($farmer)
-    ? ($farmer->profile_completed ?? (bool) ($farmer->contact_number && $farmer->address))
+    ? ($farmer->profile_completed ?? (bool) ($farmer->address))
     : false;
 
 // Reopen the edit form automatically if validation failed on submit,
@@ -329,7 +329,7 @@ READ-ONLY VIEW
             <div class="fams-overview-role">Farmer</div>
 
             <div class="fams-overview-meta">
-                <span><i class="bi bi-telephone"></i> {{ $farmer?->contact_number ?? 'Not provided' }}</span>
+                <span><i class="bi bi-telephone"></i> {{ $farmer?->contact_number ?: 'Not provided' }}</span>
                 <span><i class="bi bi-envelope"></i> {{ auth()->user()->email }}</span>
                 <span><i class="bi bi-geo-alt"></i> @php
                     $address = $farmer?->address ?? '';
@@ -376,7 +376,7 @@ READ-ONLY VIEW
                 </div>
                 <div class="col-md-6 fams-info-item">
                     <span class="fams-info-label">Contact Number</span>
-                    <span class="fams-info-value">{{ $farmer?->contact_number ?? '—' }}</span>
+                    <span class="fams-info-value">{{ $farmer?->contact_number ?: '—' }}</span>
                 </div>
                 <div class="col-md-6 fams-info-item">
                     <span class="fams-info-label">Email</span>
@@ -554,9 +554,9 @@ EDIT MODE
                         <output id="profile-full-name" class="form-control bg-light" aria-readonly="true">{{ $farmerName }}</output>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="profile-contact-number">Contact Number <span class="text-danger">*</span></label>
+                        <label class="form-label" for="profile-contact-number">Contact Number (optional)</label>
                         <input type="text" name="contact_number" inputmode="numeric" pattern="[0-9]{11}"
-                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)" id="profile-contact-number" class="form-control @error('contact_number') is-invalid @enderror" value="{{ old('contact_number', $farmer?->contact_number) }}" placeholder="09XXXXXXXXX" required>
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)" id="profile-contact-number" class="form-control @error('contact_number') is-invalid @enderror" value="{{ old('contact_number', $farmer?->contact_number) }}" placeholder="09XXXXXXXXX">
                         @error('contact_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-12">
@@ -710,7 +710,7 @@ EDIT MODE
                             <option value="">Select Farmer Association</option>
                             @foreach(config('farmer_associations', []) as $association)
                                 <option value="{{ $association }}" {{ old('farmer_association', $farmer?->farmer_association) === $association ? 'selected' : '' }}>
-                                    {{ $association }}
+                                    {{ $association === 'Aguilala' ? 'AQUILALA IA' : mb_strtoupper($association) }}
                                 </option>
                             @endforeach
                         </select>

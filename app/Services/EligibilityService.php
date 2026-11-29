@@ -73,35 +73,36 @@ class EligibilityService
                 ->all();
 
             if (! in_array(strtolower(trim($farmer->crop_type ?? '')), $allowedCrops, true)) {
-                $missing[] = 'Crop type must be: ' . implode(', ', $rule->crop_types);
+                $missing['crop_types'] = 'Crop type must be: ' . implode(', ', $rule->crop_types);
             }
         }
 
         if ($rule->min_land_size !== null && $farmer->land_size < $rule->min_land_size) {
-            $missing[] = "Minimum land size: {$rule->min_land_size} hectares";
+            $missing['min_land_size'] = "Minimum land size: {$rule->min_land_size} hectares";
         }
 
         if ($rule->max_land_size !== null && $farmer->land_size > $rule->max_land_size) {
-            $missing[] = "Maximum land size: {$rule->max_land_size} hectares";
+            $missing['max_land_size'] = "Maximum land size: {$rule->max_land_size} hectares";
         }
 
         if ($rule->requires_rsbsa && ! $farmer->rsbsa_status) {
-            $missing[] = 'RSBSA registration required';
+            $missing['requires_rsbsa'] = 'RSBSA registration required';
         }
 
         if ($rule->requires_association && ! $farmer->association_membership) {
-            $missing[] = 'Farmers association membership required';
+            $missing['requires_association'] = 'Farmers association membership required';
         }
 
         if ($rule->requires_4ps && ! $farmer->four_ps_membership) {
-            $missing[] = '4Ps beneficiary status required';
+            $missing['requires_4ps'] = '4Ps beneficiary status required';
         }
 
         $total = $this->ruleRequirementCount($rule);
 
         return [
             'status' => $missing ? 'not_eligible' : 'eligible',
-            'missing_requirements' => $missing,
+            'missing_requirements' => array_values($missing),
+            'failed_critical' => array_intersect(array_keys($missing), $rule->critical_requirements ?? []) !== [],
             'met' => $total - count($missing),
             'total' => $total,
         ];
@@ -109,6 +110,10 @@ class EligibilityService
 
     private function combinedStatus(array $global, array $benefit): string
     {
+        if (($global['failed_critical'] ?? false) || ($benefit['failed_critical'] ?? false)) {
+            return 'not_eligible';
+        }
+
         $total = $global['total'] + $benefit['total'];
         $met = $global['met'] + $benefit['met'];
 

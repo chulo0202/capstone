@@ -13,6 +13,45 @@ class BenefitRecommendationScheduleTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_critical_requirements_override_partial_eligibility(): void
+    {
+        [$user, $benefit] = $this->createScenario();
+        $program = $benefit->program;
+        $admin = User::factory()->create(['role' => 'admin', 'admin_registration_status' => 'approved']);
+
+        $this->actingAs($admin)->post(route('admin.programs.store'), [
+            'program_id' => $program->id,
+            'program_benefit_id' => $benefit->id,
+            'description' => 'Corn training requirements',
+            'start_at' => now()->subHour()->toDateTimeString(),
+            'end_at' => now()->addDay()->toDateTimeString(),
+            'eligibility' => [
+                'crop_types' => ['Corn'],
+                'min_land_size' => 1,
+                'requires_rsbsa' => true,
+                'critical_requirements' => ['crop_types', 'min_land_size'],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(['crop_types', 'min_land_size'], $benefit->eligibilityRules()->sole()->critical_requirements);
+        $eligibility = app(\App\Services\EligibilityService::class);
+        $farmer = $user->farmer;
+        foreach ([
+            ['Corn', 1, true, 'eligible'],
+            ['Corn', 1, false, 'partially_eligible'],
+            ['Rice', 1, true, 'not_eligible'],
+            ['Corn', 0.99, true, 'not_eligible'],
+        ] as [$crop, $landSize, $rsbsa, $expected]) {
+            $farmer->forceFill([
+                'crop_type' => $crop,
+                'land_size' => $landSize,
+                'rsbsa_status' => $rsbsa,
+                'association_membership' => false,
+            ]);
+            $this->assertSame($expected, $eligibility->evaluate($farmer, $program->fresh(), $benefit->fresh())['status']);
+        }
+    }
+
     public function test_active_benefit_appears_in_recommendations(): void
     {
         [$user, $benefit] = $this->createScenario();
