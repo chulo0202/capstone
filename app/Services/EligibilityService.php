@@ -9,6 +9,8 @@ use App\Models\ProgramBenefit;
 
 class EligibilityService
 {
+    private const ALWAYS_CRITICAL = ['crop_types', 'min_land_size', 'max_land_size'];
+
     public function evaluate(
         Farmer $farmer,
         Program $program,
@@ -102,7 +104,10 @@ class EligibilityService
         return [
             'status' => $missing ? 'not_eligible' : 'eligible',
             'missing_requirements' => array_values($missing),
-            'failed_critical' => array_intersect(array_keys($missing), $rule->critical_requirements ?? []) !== [],
+            'failed_critical' => array_intersect(array_keys($missing), [
+                ...self::ALWAYS_CRITICAL,
+                ...($rule->critical_requirements ?? []),
+            ]) !== [],
             'met' => $total - count($missing),
             'total' => $total,
         ];

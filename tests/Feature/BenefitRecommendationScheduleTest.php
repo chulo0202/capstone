@@ -51,6 +51,24 @@ class BenefitRecommendationScheduleTest extends TestCase
         }
     }
 
+    public function test_legacy_crop_rule_disqualifies_farmer_without_critical_metadata(): void
+    {
+        [$user, $benefit] = $this->createScenario();
+        $benefit->eligibilityRules()->create([
+            'program_id' => $benefit->program_id,
+            'crop_types' => ['Corn'],
+            'min_land_size' => 1,
+        ]);
+
+        $this->actingAs($user)->get(route('farmer.recommendations', ['status' => 'not_eligible']))
+            ->assertOk()
+            ->assertSeeText($benefit->name)
+            ->assertSeeText('Crop type must be: Corn');
+
+        $this->assertSame('not_eligible', app(\App\Services\EligibilityService::class)
+            ->evaluate($user->farmer, $benefit->program, $benefit)['status']);
+    }
+
     public function test_active_benefit_appears_in_recommendations(): void
     {
         [$user, $benefit] = $this->createScenario();
