@@ -641,15 +641,21 @@
                                             Already applied
                                         </button>
 
-                                    @elseif ($rec->claim_locked)
+                                    @elseif ($rec->eligibility_status === 'partially_eligible')
 
-                                        <span class="small text-muted">An approved PCIC New Application is required before filing a claim.</span>
+                                        <span class="small fw-semibold text-warning-emphasis">
+                                            Complete missing requirements to become eligible.
+                                        </span>
 
                                     @elseif ($rec->eligibility_status !== 'eligible')
 
-                                        <span class="small fw-semibold text-warning-emphasis">
-                                            Complete missing requirements to apply.
+                                        <span class="small fw-semibold text-danger">
+                                            You do not meet the eligibility requirements for this benefit.
                                         </span>
+
+                                    @elseif ($rec->claim_locked)
+
+                                        <span class="small text-muted">An approved PCIC New Application is required before filing a claim.</span>
 
                                     @else
 

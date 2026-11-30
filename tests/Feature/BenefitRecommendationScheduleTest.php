@@ -63,7 +63,9 @@ class BenefitRecommendationScheduleTest extends TestCase
         $this->actingAs($user)->get(route('farmer.recommendations', ['status' => 'not_eligible']))
             ->assertOk()
             ->assertSeeText($benefit->name)
-            ->assertSeeText('Crop type must be: Corn');
+            ->assertSeeText('Crop type must be: Corn')
+            ->assertSeeText('You do not meet the eligibility requirements for this benefit.')
+            ->assertDontSeeText('Complete missing requirements to become eligible.');
 
         $this->assertSame('not_eligible', app(\App\Services\EligibilityService::class)
             ->evaluate($user->farmer, $benefit->program, $benefit)['status']);
@@ -134,7 +136,7 @@ class BenefitRecommendationScheduleTest extends TestCase
         ];
 
         $this->actingAs($user)->get(route('farmer.recommendations'))->assertOk()
-            ->assertSeeText('Complete missing requirements to apply.')
+            ->assertSeeText('Complete missing requirements to become eligible.')
             ->assertDontSee('data-benefit-id="'.$benefit->id.'"', false);
         $this->postJson(route('farmer.applications.store', $program), $application)
             ->assertUnprocessable();
@@ -256,7 +258,7 @@ class BenefitRecommendationScheduleTest extends TestCase
 
         $this->actingAs($user)->get(route('farmer.recommendations'))
             ->assertOk()
-            ->assertSeeText('Complete missing requirements to apply.')
+            ->assertSeeText('Complete missing requirements to become eligible.')
             ->assertDontSee('data-benefit-id="'.$benefit->id.'"', false);
 
         $data = [
