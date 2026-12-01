@@ -283,55 +283,40 @@
                         </div>
 
 
-                        {{-- Crop Types --}}
-                        <div class="mb-4">
-
-                            <label
-                                for="crop_types"
-                                class="form-label fw-semibold"
-                            >
-                                Allowed Crop Types
-                            </label>
-
-                            <select
-                                name="eligibility[crop_types][]"
-                                id="crop_types"
-                                class="form-select"
-                                multiple
-                            >
-
-                                <option value="Rice">
-                                    Rice
-                                </option>
-
-                                <option value="Corn">
-                                    Corn
-                                </option>
-
-                                <option value="Vegetables">
-                                    Vegetables
-                                </option>
-
-                                <option value="Fruits">
-                                    Fruits
-                                </option>
-
-                                <option value="Coconut">
-                                    Coconut
-                                </option>
-
-                                <option value="Other">
-                                    Other
-                                </option>
-
-                            </select>
-
-                            <small class="text-muted">
-                                Hold Ctrl while clicking to select multiple crop types.
-                            </small>
-
-                        </div>
-
+                        <fieldset class="mb-4">
+                            <legend class="fs-6 fw-semibold mb-1"><i class="bi bi-flower1 text-success me-2" aria-hidden="true"></i>Allowed Crop Types</legend>
+                            <p class="small text-muted mb-2">Select all crops accepted for this benefit. Leave empty to allow any crop.</p>
+                            <div id="crop-picker" class="border rounded-3 overflow-hidden">
+                                <div class="d-flex flex-wrap align-items-center gap-2 p-2">
+                                    <div id="crop-chips" class="d-flex flex-wrap gap-2 flex-grow-1"></div>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="crop-picker-toggle"
+                                        aria-controls="crop-picker-options" aria-expanded="true">
+                                        Crop options <i class="bi bi-chevron-down ms-1" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <div id="crop-picker-options">
+                                    <div class="bg-light border-top border-bottom px-3 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                        <span class="fw-semibold">Crop Types</span>
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-sm btn-outline-success" id="select-all-crops">Select All</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" id="clear-all-crops">Clear All</button>
+                                        </div>
+                                    </div>
+                                    @foreach (['Rice' => '🌾', 'Corn' => '🌽', 'Fruits' => '🍎', 'Vegetables' => '🥬', 'Coconut' => '🥥', 'Root Crops' => '🍠', 'Abaca' => '🍃', 'Other' => '🌱'] as $crop => $icon)
+                                        <label class="crop-option d-flex align-items-center gap-3 px-3 py-2 border-bottom">
+                                            <input type="checkbox" class="form-check-input m-0" name="eligibility[crop_types][]" value="{{ $crop }}"
+                                                @checked(in_array($crop, (array) old('eligibility.crop_types', []), true))>
+                                            <span aria-hidden="true">{{ $icon }}</span>
+                                            <span>{{ $crop }}</span>
+                                        </label>
+                                    @endforeach
+                                    <div class="bg-light px-3 py-2 d-flex flex-wrap justify-content-between gap-2 small">
+                                        <span class="text-muted">You can select multiple crop types.</span>
+                                        <output id="crop-selection-count" class="badge rounded-pill bg-success-subtle text-success-emphasis"></output>
+                                    </div>
+                                </div>
+                            </div>
+                        </fieldset>
 
                         {{-- Land Size --}}
                         <div class="row">
@@ -396,22 +381,23 @@
                         </div>
 
 
-                        {{-- RSBSA --}}
+                        {{-- Valid ID --}}
                         <div class="form-check mb-3">
 
                             <input
                                 type="checkbox"
-                                name="eligibility[requires_rsbsa]"
+                                name="eligibility[requires_valid_id]"
                                 value="1"
                                 class="form-check-input"
-                                id="requires_rsbsa"
+                                id="requires_valid_id"
+                                @checked(old('eligibility.requires_valid_id'))
                             >
 
                             <label
                                 class="form-check-label"
-                                for="requires_rsbsa"
+                                for="requires_valid_id"
                             >
-                                RSBSA Registration Required
+                                Valid ID Required
                             </label>
 
                         </div>
@@ -638,6 +624,53 @@
 <script>
 
 document.addEventListener('DOMContentLoaded', function () {
+    const cropPicker = document.getElementById('crop-picker');
+    const cropChoices = Array.from(cropPicker.querySelectorAll('input[type="checkbox"]'));
+    const cropChips = document.getElementById('crop-chips');
+    const cropOptions = document.getElementById('crop-picker-options');
+    const cropToggle = document.getElementById('crop-picker-toggle');
+
+    function updateCropPicker() {
+        const selected = cropChoices.filter(choice => choice.checked);
+        cropChips.replaceChildren();
+        if (selected.length === 0) {
+            cropChips.textContent = 'Any crop allowed';
+        }
+
+        cropChoices.forEach(choice => {
+            choice.closest('label').classList.toggle('bg-success-subtle', choice.checked);
+        });
+
+        selected.forEach(choice => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'btn btn-sm rounded-pill bg-success-subtle text-success-emphasis';
+            chip.textContent = choice.value + ' ×';
+            chip.setAttribute('aria-label', 'Remove ' + choice.value);
+            chip.addEventListener('click', () => {
+                choice.checked = false;
+                updateCropPicker();
+                (cropOptions.hidden ? cropToggle : choice).focus();
+            });
+            cropChips.append(chip);
+        });
+
+        document.getElementById('crop-selection-count').textContent = selected.length + ' selected';
+    }
+
+    cropPicker.addEventListener('change', updateCropPicker);
+    cropToggle.addEventListener('click', () => {
+        cropOptions.hidden = !cropOptions.hidden;
+        cropToggle.setAttribute('aria-expanded', String(!cropOptions.hidden));
+    });
+    for (const [id, checked] of [['select-all-crops', true], ['clear-all-crops', false]]) {
+        document.getElementById(id).addEventListener('click', () => {
+            cropChoices.forEach(choice => { choice.checked = checked; });
+            updateCropPicker();
+        });
+    }
+    updateCropPicker();
+
 
     const programSelect =
         document.getElementById('program_id');
@@ -964,15 +997,7 @@ document.addEventListener('DOMContentLoaded', function () {
         |--------------------------------------------------------------------------
         */
 
-        const selectedCrops =
-            Array.from(
-                document.getElementById('crop_types').selectedOptions
-            ).map(function (option) {
-
-                return option.text;
-
-            });
-
+        const selectedCrops = cropChoices.filter(choice => choice.checked).map(choice => choice.value);
 
         document.getElementById('reviewCrops').textContent =
             selectedCrops.length
@@ -1028,10 +1053,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
         if (
-            document.getElementById('requires_rsbsa').checked
+            document.getElementById('requires_valid_id').checked
         ) {
 
-            requirements.push('RSBSA Required');
+            requirements.push('Valid ID Required');
 
         }
 

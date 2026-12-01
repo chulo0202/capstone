@@ -484,6 +484,15 @@
                                         </div>
 
 
+                                        @if ($eligibilityRule->requires_valid_id)
+                                            <div class="col-md-4 mb-2">
+                                                <div class="requirement-item">
+                                                    <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
+                                                    <span>Valid ID Required</span>
+                                                </div>
+                                            </div>
+                                        @endif
+
                                         {{-- RSBSA --}}
                                         <div class="col-md-4 mb-2">
 

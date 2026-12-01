@@ -51,6 +51,36 @@ class BenefitRecommendationScheduleTest extends TestCase
         }
     }
 
+    public function test_missing_valid_id_is_partially_eligible_even_as_the_only_requirement(): void
+    {
+        [$user, $benefit] = $this->createScenario();
+        $program = $benefit->program;
+        $admin = User::factory()->create(['role' => 'admin', 'admin_registration_status' => 'approved']);
+
+        $this->actingAs($admin)->post(route('admin.programs.store'), [
+            'program_id' => $program->id,
+            'program_benefit_id' => $benefit->id,
+            'description' => 'Valid ID required for this benefit',
+            'start_at' => now()->subHour()->toDateTimeString(),
+            'end_at' => now()->addDay()->toDateTimeString(),
+            'eligibility' => ['requires_valid_id' => true],
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($user)->get(route('farmer.recommendations'))->assertOk()
+            ->assertSeeText('Partially Eligible')
+            ->assertSeeText('Valid ID required. Upload a valid ID in My Profile.')
+            ->assertDontSee('data-benefit-id="'.$benefit->id.'"', false);
+
+        $farmer = $user->farmer;
+        $service = app(\App\Services\EligibilityService::class);
+        $rule = $benefit->eligibilityRules()->sole();
+        $rule->update(['crop_types' => ['Corn']]);
+        $this->assertSame('not_eligible', $service->evaluate($farmer, $program, $benefit->fresh())['status']);
+
+        $farmer->forceFill(['crop_type' => 'Corn', 'valid_id_path' => 'farmer-valid-ids/test.pdf']);
+        $this->assertSame('eligible', $service->evaluate($farmer, $program, $benefit->fresh())['status']);
+    }
+
     public function test_legacy_crop_rule_disqualifies_farmer_without_critical_metadata(): void
     {
         [$user, $benefit] = $this->createScenario();

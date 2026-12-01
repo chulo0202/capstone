@@ -208,7 +208,7 @@
                     <select name="crop_type" class="form-select" required>
                         <option value="">Select Crop</option>
 
-                        @foreach(['Rice','Corn','Vegetables','Fruits','Coconut','Other'] as $crop)
+                        @foreach(['Rice','Corn','Vegetables','Fruits','Coconut','Root Crops','Abaca','Other'] as $crop)
                             <option value="{{ $crop }}"
                                 {{ old('crop_type') === $crop ? 'selected' : '' }}>
                                 {{ $crop }}

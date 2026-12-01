@@ -26,6 +26,7 @@ class EligibilityRule extends Model
         'min_land_size',
         'max_land_size',
         'requires_rsbsa',
+        'requires_valid_id',
         'requires_association',
         'requires_4ps',
         'critical_requirements',
@@ -39,6 +40,7 @@ class EligibilityRule extends Model
             'min_land_size' => 'decimal:2',
             'max_land_size' => 'decimal:2',
             'requires_rsbsa' => 'boolean',
+            'requires_valid_id' => 'boolean',
             'requires_association' => 'boolean',
             'requires_4ps' => 'boolean',
         ];

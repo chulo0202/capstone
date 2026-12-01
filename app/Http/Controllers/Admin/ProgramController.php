@@ -223,6 +223,7 @@ class ProgramController extends Controller
                 'min:0',
             ],
 
+            'eligibility.requires_valid_id' => 'sometimes|boolean',
             'eligibility.requires_rsbsa' => [
                 'boolean',
             ],
@@ -307,6 +308,7 @@ class ProgramController extends Controller
                 'min_land_size' => $eligibility['min_land_size'] ?? null,
                 'max_land_size' => $eligibility['max_land_size'] ?? null,
                 'requires_rsbsa' => $request->boolean('eligibility.requires_rsbsa'),
+                'requires_valid_id' => $request->boolean('eligibility.requires_valid_id'),
                 'requires_association' => $request->boolean('eligibility.requires_association'),
                 'requires_4ps' => $request->boolean('eligibility.requires_4ps'),
             ];
@@ -413,6 +415,7 @@ class ProgramController extends Controller
             'global_eligibility.crop_types.*' => 'nullable|string|max:100',
             'global_eligibility.min_land_size' => 'nullable|numeric|min:0',
             'global_eligibility.max_land_size' => 'nullable|numeric|min:0',
+            'global_eligibility.requires_valid_id' => 'sometimes|boolean',
             'global_eligibility.requires_rsbsa' => 'sometimes|boolean',
             'global_eligibility.requires_association' => 'sometimes|boolean',
             'global_eligibility.requires_4ps' => 'sometimes|boolean',
@@ -426,6 +429,7 @@ class ProgramController extends Controller
             'benefit_rules.*.crop_types.*' => 'nullable|string|max:100',
             'benefit_rules.*.min_land_size' => 'nullable|numeric|min:0',
             'benefit_rules.*.max_land_size' => 'nullable|numeric|min:0',
+            'benefit_rules.*.requires_valid_id' => 'sometimes|boolean',
             'benefit_rules.*.requires_rsbsa' => 'sometimes|boolean',
             'benefit_rules.*.requires_association' => 'sometimes|boolean',
             'benefit_rules.*.requires_4ps' => 'sometimes|boolean',
@@ -747,6 +751,7 @@ class ProgramController extends Controller
             'requires_rsbsa' => $request->boolean("{$prefix}.requires_rsbsa"),
             'requires_association' => $request->boolean("{$prefix}.requires_association"),
             'requires_4ps' => $request->boolean("{$prefix}.requires_4ps"),
+            ...array_intersect_key($ruleData, ['requires_valid_id' => true]),
             ...array_intersect_key($ruleData, ['critical_requirements' => true]),
         ];
     }
@@ -789,6 +794,7 @@ class ProgramController extends Controller
         return ! empty($attributes['crop_types'])
             || $attributes['min_land_size'] !== null
             || $attributes['max_land_size'] !== null
+            || ($attributes['requires_valid_id'] ?? false)
             || $attributes['requires_rsbsa']
             || $attributes['requires_association']
             || $attributes['requires_4ps'];

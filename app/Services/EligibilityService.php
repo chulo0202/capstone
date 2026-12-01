@@ -91,6 +91,10 @@ class EligibilityService
             $missing['requires_rsbsa'] = 'RSBSA registration required';
         }
 
+        if ($rule->requires_valid_id && blank($farmer->valid_id_path)) {
+            $missing['requires_valid_id'] = 'Valid ID required. Upload a valid ID in My Profile.';
+        }
+
         if ($rule->requires_association && ! $farmer->association_membership) {
             $missing['requires_association'] = 'Farmers association membership required';
         }
@@ -108,6 +112,7 @@ class EligibilityService
                 ...self::ALWAYS_CRITICAL,
                 ...($rule->critical_requirements ?? []),
             ]) !== [],
+            'missing_valid_id' => isset($missing['requires_valid_id']),
             'met' => $total - count($missing),
             'total' => $total,
         ];
@@ -126,7 +131,9 @@ class EligibilityService
             return 'eligible';
         }
 
-        return $met > 0 ? 'partially_eligible' : 'not_eligible';
+        $missingValidIds = (int) ($global['missing_valid_id'] ?? false) + (int) ($benefit['missing_valid_id'] ?? false);
+
+        return $met > 0 || $total - $met === $missingValidIds ? 'partially_eligible' : 'not_eligible';
     }
 
     private function notEligible(string $reason): array
@@ -144,6 +151,7 @@ class EligibilityService
         return (int) (bool) $rule->crop_types
             + (int) ($rule->min_land_size !== null)
             + (int) ($rule->max_land_size !== null)
+            + (int) $rule->requires_valid_id
             + (int) $rule->requires_rsbsa
             + (int) $rule->requires_association
             + (int) $rule->requires_4ps;
