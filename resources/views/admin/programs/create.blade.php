@@ -27,6 +27,16 @@
 
 
             <div class="card-body p-4">
+                @if ($errors->any())
+                    <div class="alert alert-danger" role="alert">
+                        <p class="fw-semibold mb-2">Please fix the following before saving.</p>
+                        <ul class="mb-0">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
 
 
 
@@ -135,7 +145,7 @@
                                 @foreach($availablePrograms as $program)
 
                                     @if(!$program->isPcicCropInsurance())
-                                        <option value="{{ $program->id }}">
+                                        <option value="{{ $program->id }}" @selected(old('program_id') == $program->id)>
                                             {{ $program->name }}
                                         </option>
                                     @endif
@@ -197,7 +207,7 @@
                                 rows="4"
                                 required
                                 placeholder="Enter program description"
-                            ></textarea>
+                            >{{ old('description') }}</textarea>
 
                         </div>
 
@@ -219,6 +229,7 @@
                                     type="datetime-local"
                                     name="start_at"
                                     id="start_at"
+                                    value="{{ old('start_at') }}"
                                     class="form-control"
                                     required
                                 >
@@ -240,6 +251,7 @@
                                     type="datetime-local"
                                     name="end_at"
                                     id="end_at"
+                                    value="{{ old('end_at') }}"
                                     class="form-control"
                                     required
                                 >
@@ -336,6 +348,7 @@
                                         type="number"
                                         name="eligibility[min_land_size]"
                                         id="min_land_size"
+                                    value="{{ old('eligibility.min_land_size') }}"
                                         class="form-control"
                                         min="0"
                                         step="0.01"
@@ -365,6 +378,7 @@
                                         type="number"
                                         name="eligibility[max_land_size]"
                                         id="max_land_size"
+                                    value="{{ old('eligibility.max_land_size') }}"
                                         class="form-control"
                                         min="0"
                                         step="0.01"
@@ -412,6 +426,7 @@
                                 value="1"
                                 class="form-check-input"
                                 id="requires_association"
+                                @checked(old('eligibility.requires_association'))
                             >
 
                             <label
@@ -433,6 +448,7 @@
                                 value="1"
                                 class="form-check-input"
                                 id="requires_4ps"
+                                @checked(old('eligibility.requires_4ps'))
                             >
 
                             <label
@@ -748,6 +764,28 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
+    if (programSelect.value) {
+        programSelect.dispatchEvent(new Event('change'));
+        const previousBenefit = {{ Illuminate\Support\Js::from(old('program_benefit_id')) }};
+        const previousOption = Array.from(benefitSelect.options)
+            .find(option => !option.disabled && option.value === String(previousBenefit));
+        if (previousOption) {
+            benefitSelect.value = previousOption.value;
+        }
+    }
+
+    function validateStep(step) {
+        return Array.from(step.querySelectorAll('input, select, textarea'))
+            .every(field => field.reportValidity());
+    }
+
+    document.getElementById('programForm').addEventListener('invalid', function (event) {
+        const invalidStep = event.target.closest('.step-content');
+        if (invalidStep?.classList.contains('d-none')) {
+            showStep(invalidStep === step1 ? 1 : 2);
+        }
+    }, true);
+
 
     /*
     |--------------------------------------------------------------------------
@@ -871,7 +909,9 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
 
-            showStep(2);
+            if (validateStep(step1)) {
+                showStep(2);
+            }
 
         });
 
@@ -908,7 +948,9 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
 
-            showStep(3);
+            if (validateStep(step2)) {
+                showStep(3);
+            }
 
         });
 

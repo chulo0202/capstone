@@ -269,7 +269,13 @@ class ProgramController extends Controller
             $benefit = $program->activeBenefits()
                 ->whereKey($validated['program_benefit_id'])
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->first();
+
+            if (! $benefit) {
+                throw ValidationException::withMessages([
+                    'program_benefit_id' => 'Select an available benefit for the chosen program.',
+                ]);
+            }
 
             /*
             |--------------------------------------------------------------------------
