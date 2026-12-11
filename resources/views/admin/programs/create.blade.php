@@ -142,14 +142,10 @@
                                     Select Program
                                 </option>
 
-                                @foreach($availablePrograms as $program)
-
-                                    @if(!$program->isPcicCropInsurance())
-                                        <option value="{{ $program->id }}" @selected(old('program_id') == $program->id)>
-                                            {{ $program->name }}
-                                        </option>
-                                    @endif
-
+                                @foreach ($availablePrograms as $program)
+                                    <option value="{{ $program->id }}" @selected(old('program_id') == $program->id)>
+                                        {{ $program->name }}
+                                    </option>
                                 @endforeach
 
                             </select>
@@ -182,9 +178,9 @@
 
                             </select>
 
-                            <small class="text-muted">
-                                Active and upcoming configurations are shown but cannot be configured again.
-                            </small>
+                            @if ($availablePrograms->isEmpty())
+                                <p class="text-muted small mt-2">No benefits are available to configure right now.</p>
+                            @endif
 
                         </div>
 
@@ -750,16 +746,14 @@ document.addEventListener('DOMContentLoaded', function () {
         benefits.forEach(function (benefit) {
             const option = document.createElement('option');
             option.value = benefit.id;
-            option.textContent = benefit.name + ' (' + benefit.status + ')';
-            option.disabled = !benefit.selectable;
+            option.textContent = benefit.name;
             benefitSelect.appendChild(option);
         });
 
         benefitSelect.disabled = benefits.length === 0;
-        const selectableBenefits = benefits.filter(benefit => benefit.selectable);
 
-        if (selectableBenefits.length === 1) {
-            benefitSelect.value = selectableBenefits[0].id;
+        if (benefits.length === 1) {
+            benefitSelect.value = benefits[0].id;
         }
 
     });

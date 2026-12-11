@@ -18,13 +18,15 @@ use Illuminate\View\View;
 
 class ProgramController extends Controller
 {
+    private const HIDDEN_PROGRAMS = ['Agricultural Loans', 'Training and Technology Demonstrations'];
+
     public function index(Request $request): View
     {
         $now = now();
 
         $query = Program::with([
-            'benefits.configurations',
-        ]);
+            'benefits',
+        ])->whereNotIn('name', self::HIDDEN_PROGRAMS);
 
         $status = $request->input('status');
 
@@ -120,7 +122,13 @@ class ProgramController extends Controller
     {
         $now = now();
 
-        $availablePrograms = Program::with('activeBenefits.configurations')
+        $configurableBenefits = fn ($benefits) => $benefits->whereDoesntHave(
+            'configurations',
+            fn ($configurations) => $configurations->where('end_at', '>=', $now)
+        );
+
+        $availablePrograms = Program::withWhereHas('activeBenefits', $configurableBenefits)
+            ->whereNotIn('name', [...self::HIDDEN_PROGRAMS, Program::PCIC_NAME])
             ->whereNull('archived_at')
             ->orderBy('name')
             ->get();
@@ -131,9 +139,6 @@ class ProgramController extends Controller
                 $program->id => $program->activeBenefits->map(fn ($benefit) => [
                     'id' => $benefit->id,
                     'name' => $benefit->name,
-                    'status' => $benefit->inventoryStatus($program, $now),
-                    'selectable' => ! $program->isPcicCropInsurance()
-                        && ! $benefit->configurations->contains(fn ($configuration) => $configuration->end_at->gte($now)),
                 ]),
             ]),
         ]);
@@ -257,6 +262,12 @@ class ProgramController extends Controller
             if ($program->isPcicCropInsurance()) {
                 throw ValidationException::withMessages([
                     'program_id' => 'Philippine Crop Insurance Corporation (PCIC) is permanently available and cannot be configured through Create Program.',
+                ]);
+            }
+
+            if (in_array($program->name, self::HIDDEN_PROGRAMS, true)) {
+                throw ValidationException::withMessages([
+                    'program_id' => 'This program is unavailable in Create Program.',
                 ]);
             }
 

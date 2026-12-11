@@ -811,28 +811,14 @@ class BenefitSpecificWorkflowTest extends TestCase
         ]))->assertUnprocessable();
     }
 
-    public function test_training_uses_the_shared_schedules_page_and_confirms_only_available_slots(): void
+    public function test_existing_trainings_remain_manageable_after_scheduling_and_farmer_pages_are_removed(): void
     {
         $admin = $this->createAdmin();
         [$first, $firstFarmer] = $this->createFarmer();
         [$second, $secondFarmer] = $this->createFarmer();
         $title = 'Rice field demonstration';
         $this->fakeDecisionGmail();
-        $program = $this->createProgram('Training and Technology Demonstrations');
-        $benefit = $this->createBenefit($program, 'Field Demonstration');
-        $this->makeBenefitApplication($firstFarmer, $program, $benefit, 'approved');
-        $secondApplication = $this->makeBenefitApplication($secondFarmer, $program, $benefit);
-
-
-        $this->actingAs($admin)->get(route('admin.schedules.options'))
-            ->assertOk()->assertSee('Seed Subsidies')->assertSee('Fertilizer Subsidies')
-            ->assertSee('Training and Technology Demonstrations')->assertDontSee('Philippine Crop Insurance Corporation (PCIC)');
-        $this->get(route('admin.trainings.create'))->assertOk()
-            ->assertSee('Save Training Draft')
-            ->assertSee('training-farmer-'.$firstFarmer->id)
-            ->assertDontSee('training-farmer-'.$secondFarmer->id);
-        $schedule = [
-            'farmer_ids' => [$firstFarmer->id],
+        $training = \App\Models\TrainingSession::create([
             'title' => $title,
             'topic' => 'Rice planting',
             'objectives' => 'Demonstrate correct spacing.',
@@ -842,37 +828,17 @@ class BenefitSpecificWorkflowTest extends TestCase
             'venue' => 'Municipal Demonstration Farm',
             'trainer' => 'Municipal Agriculture Office',
             'slots' => 1,
-            'instructions' => 'Bring a notebook.',
-        ];
-        $store = route('admin.trainings.store');
-        $bothFarmers = [$firstFarmer->id, $secondFarmer->id];
-        $this->post($store, array_replace($schedule, ['farmer_ids' => $bothFarmers]))
-            ->assertSessionHasErrors('farmer_ids');
-        $this->post($store, $schedule)->assertSessionHas('success');
+        ]);
+        $firstEntry = $training->registrations()->create(['farmer_id' => $firstFarmer->id, 'selected_by_admin' => true]);
+        $secondEntry = $training->registrations()->create(['farmer_id' => $secondFarmer->id, 'selected_by_admin' => true]);
 
-        $training = \App\Models\TrainingSession::sole();
-        $register = '/farmer/trainings/'.$training->id.'/register';
-        $this->actingAs($first)->get(route('farmer.trainings.index'))->assertOk()->assertDontSee($title);
-        $this->post($register)->assertNotFound();
-
-        $this->actingAs($admin)->post(route('admin.trainings.publish', $training))->assertSessionHas('success');
+        $this->actingAs($admin)->get(route('admin.schedules.options'))
+            ->assertOk()->assertSee(route('admin.distribution-batches.create'))->assertDontSee('Create Training');
+        $this->get('/admin/trainings/create')->assertNotFound();
+        $this->post('/admin/trainings')->assertNotFound();
+        $this->post(route('admin.trainings.publish', $training))->assertSessionHas('success');
         $this->get(route('admin.distribution-batches.index'))->assertOk()->assertSee($title);
-        $this->get(route('admin.distribution-batches.index', ['type' => 'distribution']))->assertOk()->assertDontSee($title);
-
-        $firstEntry = $training->registrations()->where('farmer_id', $firstFarmer->id)->sole();
-        $view = route('farmer.trainings.registration', $firstEntry);
-        $this->actingAs($first)->get(route('farmer.trainings.index', ['status' => 'pending']))
-            ->assertOk()->assertSee($title)->assertSee($view)->assertDontSee('Bring a notebook.');
-        $this->get(route('farmer.trainings.index', ['status' => 'confirmed']))
-            ->assertOk()->assertDontSee($title);
-
-        $this->actingAs($second)->post($register)->assertNotFound();
-        $this->assertDatabaseCount('training_registrations', 1);
-        $secondEntry = $training->registrations()->create(['farmer_id' => $secondFarmer->id]);
-        $this->get(route('farmer.trainings.index'))->assertOk()->assertDontSee($title);
-        $this->get($view)->assertNotFound();
-
-        $this->actingAs($admin)->get(route('admin.trainings.show', $training))->assertOk()->assertSee('Confirm Slot');
+        $this->get(route('admin.trainings.show', $training))->assertOk()->assertSee('Confirm Slot');
         $this->post(route('admin.trainings.review', [$training, $firstEntry]), ['status' => 'confirmed'])
             ->assertSessionHas('success');
         $this->post(route('admin.trainings.review', [$training, $secondEntry]), ['status' => 'confirmed'])
@@ -880,26 +846,16 @@ class BenefitSpecificWorkflowTest extends TestCase
         $this->post(route('admin.trainings.review', [$training, $secondEntry]), ['status' => 'rejected', 'reason' => 'All slots filled.'])
             ->assertSessionHas('success');
 
-        $this->actingAs($first)->get(route('farmer.notifications.index'))->assertOk()->assertSee($title)->assertSee('Confirmed');
-        $this->get(route('farmer.trainings.registration', $firstEntry))->assertOk()->assertSee('Bring a notebook.');
-        $this->get(route('farmer.trainings.registration', $secondEntry))->assertNotFound();
+        $this->actingAs($first)->get('/farmer/trainings')->assertNotFound();
+        $this->get('/farmer/training-registrations/'.$firstEntry->id)->assertNotFound();
+        $this->post('/farmer/trainings/'.$training->id.'/register')->assertNotFound();
+        $this->get(route('farmer.notifications.index'))->assertOk()->assertSee($title)->assertDontSee('Training Sessions');
         $this->actingAs($second)->get(route('farmer.notifications.index'))->assertOk()->assertSee('All slots filled.');
-        $this->assertDatabaseCount('distribution_batches', 0);
-        $this->assertDatabaseCount('distributions', 0);
 
         $this->assertGmailDecisions([
             ['Training registration Confirmed', $first->email, 'Municipal Demonstration Farm'],
             ['Training registration Rejected', $second->email, $title],
         ]);
-
-        $secondApplication->update(['status' => 'approved']);
-        $this->actingAs($admin)->post($store, array_replace($schedule, ['farmer_ids' => $bothFarmers]))
-            ->assertSessionHasErrors('slots');
-        $this->post($store, array_replace($schedule, ['farmer_ids' => $bothFarmers, 'slots' => 2]))
-            ->assertSessionHas('success');
-
-        $draft = \App\Models\TrainingSession::where('status', 'draft')->sole();
-        $this->assertEqualsCanonicalizing($bothFarmers, $draft->registrations()->pluck('farmer_id')->all());
     }
 
     public function test_non_distribution_programs_are_excluded_from_new_schedules(): void

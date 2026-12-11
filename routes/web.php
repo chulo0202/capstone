@@ -224,7 +224,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::view('/schedule-options', 'admin.distribution-batches.options')->name('schedules.options');
         Route::resource('trainings', \App\Http\Controllers\Admin\TrainingScheduleController::class)
-            ->only(['create', 'store', 'show']);
+            ->only(['show']);
         Route::post('/trainings/{training}/publish', [\App\Http\Controllers\Admin\TrainingScheduleController::class, 'publish'])
             ->name('trainings.publish');
         Route::post('/trainings/{training}/registrations/{registration}', [\App\Http\Controllers\Admin\TrainingScheduleController::class, 'review'])
@@ -334,10 +334,6 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/applications', [ApplicationController::class, 'index'])
             ->name('applications.index');
-
-        Route::get('/trainings', [\App\Http\Controllers\Farmer\TrainingController::class, 'index'])->name('trainings.index');
-        Route::get('/training-registrations/{registration}', [\App\Http\Controllers\Farmer\TrainingController::class, 'show'])
-            ->name('trainings.registration');
 
         Route::get('/notifications', [NotificationController::class, 'index'])
             ->name('notifications.index');

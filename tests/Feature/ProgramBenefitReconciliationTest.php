@@ -111,13 +111,12 @@ class ProgramBenefitReconciliationTest extends TestCase
             ->assertDontSee('Legacy PCIC Benefit');
 
         $index = $this->actingAs($admin)->get(route('admin.programs.index'));
-        $index->assertOk()->assertSeeTextInOrder([$road->name, 'Active'])->assertSeeText('Communal Irrigation Canal');
+        $index->assertOk()->assertSeeText($road->name)->assertSeeText('Communal Irrigation Canal');
 
         $create = $this->get(route('admin.programs.create'));
         $create->assertOk();
         $entries = $create->viewData('programBenefits')->get($infrastructure->id)->keyBy('name');
-        $this->assertFalse($entries[$road->name]['selectable']);
-        $this->assertSame('Active', $entries[$road->name]['status']);
-        $this->assertTrue($entries['Communal Irrigation Canal']['selectable']);
+        $this->assertFalse($entries->has($road->name));
+        $this->assertTrue($entries->has('Communal Irrigation Canal'));
     }
 }

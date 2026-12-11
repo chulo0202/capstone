@@ -330,7 +330,6 @@
                                             <span class="badge bg-light text-dark border">
                                                 {{ $benefit->name }}
                                             </span>
-                                            <span class="small text-muted">{{ $benefit->inventoryStatus($program, $now) }}</span>
                                         </div>
                                     @empty
                                         <span class="text-muted">No benefits</span>

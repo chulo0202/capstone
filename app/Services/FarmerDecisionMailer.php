@@ -42,8 +42,7 @@ class FarmerDecisionMailer
         $this->send(
             $registration->farmer?->user,
             'FAMS | Training registration '.ucfirst($registration->status),
-            "The MAO has {$registration->status} your registration.\n\n{$details}\n\nView details in FAMS: "
-                .route('farmer.trainings.registration', $registration),
+            "The MAO has {$registration->status} your registration.\n\n{$details}",
             $registration
         );
     }

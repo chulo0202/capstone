@@ -210,7 +210,7 @@ class BenefitConfigurationTest extends TestCase
         ]);
     }
 
-    public function test_inactive_program_shows_all_benefits_and_only_allows_available_choices(): void
+    public function test_create_program_only_shows_configurable_benefits(): void
     {
         $admin = User::factory()->create([
             'role' => 'admin',
@@ -259,22 +259,38 @@ class BenefitConfigurationTest extends TestCase
             ]);
         }
 
+        foreach (['Agricultural Loans', 'Training and Technology Demonstrations'] as $name) {
+            $excluded = Program::create(['name' => $name, 'description' => $name, 'is_active' => true]);
+            $benefit = $excluded->benefits()->create(['name' => $name.' benefit']);
+
+            $this->actingAs($admin)->get(route('admin.programs.index'))->assertOk()->assertDontSeeText($name);
+            $this->get(route('admin.programs.create'))->assertOk()->assertDontSeeText($name);
+            $this->post(route('admin.programs.store'), [
+                'program_id' => $excluded->id,
+                'program_benefit_id' => $benefit->id,
+                'description' => 'Test configuration',
+                'start_at' => now()->toDateTimeString(),
+                'end_at' => now()->addDay()->toDateTimeString(),
+            ])->assertSessionHasErrors('program_id');
+        }
+
         $response = $this->actingAs($admin)
             ->get(route('admin.programs.create'));
 
         $response->assertOk();
 
-        $entries = $response->viewData('programBenefits')->get($program->id)->keyBy('id');
+        $entries = $response->viewData('programBenefits')->get($program->id);
+        $this->assertEqualsCanonicalizing([
+            ['id' => $expired->id, 'name' => $expired->name],
+            ['id' => $neverConfigured->id, 'name' => $neverConfigured->name],
+        ], $entries->all());
 
-        foreach ([
-            [$active, 'Inactive', false],
-            [$upcoming, 'Upcoming', false],
-            [$expired, 'Expired', true],
-            [$neverConfigured, 'Available', true],
-        ] as [$benefit, $status, $selectable]) {
-            $this->assertSame($status, $entries[$benefit->id]['status']);
-            $this->assertSame($selectable, $entries[$benefit->id]['selectable']);
-        }
+        $expired->forceFill(['archived_at' => now()])->save();
+        $neverConfigured->forceFill(['archived_at' => now()])->save();
+        $this->get(route('admin.programs.create'))->assertOk()->assertViewHas(
+            'availablePrograms',
+            fn ($programs) => ! $programs->contains($program)
+        );
 
         $this->assertDatabaseCount('benefit_configurations', 3);
     }

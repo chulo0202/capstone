@@ -99,13 +99,11 @@
                     @elseif ($key === 'training')
                         @foreach ($trainingUpdates as $registration)
                             @include('farmer.partials.notification-item', [
-                                'href' => route('farmer.trainings.registration', $registration),
                                 'itemIcon' => $icon,
                                 'title' => $registration->trainingSession->title,
                                 'badge' => ucfirst($registration->status),
                                 'badgeStyle' => $registration->status === 'confirmed' ? 'text-bg-success' : 'text-bg-danger',
                                 'description' => $registration->reason ?? ($registration->trainingSession->scheduled_date->format('M j, Y').' · '.$registration->trainingSession->venue),
-                                'action' => 'View training details',
                             ])
                         @endforeach
                     @elseif ($key === 'loans')
