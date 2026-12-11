@@ -43,16 +43,16 @@ class ProgramController extends Controller
         }
 
         if ($status === 'upcoming') {
-            $query->where('name', '!=', Program::PCIC_NAME)
+            $query->where(fn ($programs) => $programs->where('name', '!=', Program::PCIC_NAME)->orWhere('pcic_requires_schedule', true))
                 ->where('is_active', true)
                 ->where('start_at', '>', $now);
         } elseif ($status === 'active') {
-            $query->where(fn ($programs) => $programs->where('name', Program::PCIC_NAME)
+            $query->where(fn ($programs) => $programs->where(fn ($pcic) => $pcic->where('name', Program::PCIC_NAME)->where('pcic_requires_schedule', false))
                     ->orWhere(fn ($scheduled) => $scheduled->where('is_active', true)
                         ->where('start_at', '<=', $now)
                         ->where('end_at', '>=', $now)));
         } elseif ($status === 'inactive') {
-            $query->where('name', '!=', Program::PCIC_NAME)
+            $query->where(fn ($programs) => $programs->where('name', '!=', Program::PCIC_NAME)->orWhere('pcic_requires_schedule', true))
                 ->where(fn ($programs) => $programs->where('end_at', '<', $now)
                     ->orWhere('is_active', false)
                     ->orWhereNull('start_at')
@@ -76,7 +76,7 @@ class ProgramController extends Controller
                 WHEN archived_at IS NOT NULL
                 THEN 3
 
-                WHEN name = ? THEN 0
+                WHEN name = ? AND NOT pcic_requires_schedule THEN 0
 
                 WHEN is_active
                     AND start_at IS NOT NULL
@@ -131,7 +131,8 @@ class ProgramController extends Controller
         );
 
         $availablePrograms = Program::withWhereHas('activeBenefits', $configurableBenefits)
-            ->whereNotIn('name', [...self::HIDDEN_PROGRAMS, Program::PCIC_NAME])
+            ->whereNotIn('name', self::HIDDEN_PROGRAMS)
+            ->where(fn ($programs) => $programs->where('name', '!=', Program::PCIC_NAME)->orWhere('pcic_requires_schedule', true))
             ->whereNull('archived_at')
             ->orderBy('name')
             ->get();
@@ -262,7 +263,7 @@ class ProgramController extends Controller
         DB::transaction(function () use ($validated, $eligibility, $request) {
             $program = Program::query()->lockForUpdate()->findOrFail($validated['program_id']);
 
-            if ($program->isPcicCropInsurance()) {
+            if ($program->isYearRoundPcic()) {
                 throw ValidationException::withMessages([
                     'program_id' => 'Philippine Crop Insurance Corporation (PCIC) is permanently available and cannot be configured through Create Program.',
                 ]);

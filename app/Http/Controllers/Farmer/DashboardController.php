@@ -34,10 +34,12 @@ class DashboardController extends Controller
             'applications' => $farmer
                 ? Application::withCurrentBenefit()->with(['program', 'benefit'])->where('farmer_id', $farmer->id)->latest('applied_at')->take(5)->get()
                 : collect(),
-            'recommendations' => $farmer
+            'recommendations' => $farmer && ! config('app.benefit_applications_paused')
                 ? Recommendation::whereHas('benefit', fn ($benefit) => $benefit->active())
                     ->whereHas('program', fn ($program) => $program->whereNull('archived_at'))
-                    ->with(['program', 'benefit'])->where('farmer_id', $farmer->id)->latest()->take(5)->get()
+                    ->with(['program', 'benefit.configurations'])->where('farmer_id', $farmer->id)->latest()->get()
+                    ->filter(fn ($recommendation) => $recommendation->benefit->isAvailableToFarmers($recommendation->program, now()))
+                    ->take(5)
                 : collect(),
         ]);
     }

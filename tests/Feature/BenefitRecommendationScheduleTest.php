@@ -341,6 +341,42 @@ class BenefitRecommendationScheduleTest extends TestCase
         $this->assertDatabaseCount('applications', 0);
     }
 
+    public function test_reset_pcic_is_hidden_until_admin_configures_a_new_schedule(): void
+    {
+        [$user] = $this->createScenario();
+        $pcic = Program::create([
+            'name' => Program::PCIC_NAME,
+            'description' => 'Crop insurance',
+            'is_active' => false,
+        ]);
+        $pcic->forceFill(['pcic_requires_schedule' => true])->save();
+        $benefit = $pcic->benefits()->create(['name' => 'New Application']);
+        $claim = $pcic->benefits()->create(['name' => 'Claim for Indemnity', 'always_active' => true]);
+        $benefit->configurations()->create([
+            'description' => 'Old schedule',
+            'start_at' => now()->subDay(),
+            'end_at' => now()->addDays(5),
+            'eligibility_snapshot' => [],
+        ])->forceFill(['superseded_at' => now()])->save();
+
+        $this->actingAs($user)->get(route('farmer.recommendations'))->assertOk()->assertDontSeeText($pcic->name);
+
+        $admin = User::factory()->create(['role' => 'admin', 'admin_registration_status' => 'approved']);
+        $this->actingAs($admin)->get(route('admin.programs.create'))->assertOk()->assertSeeText($pcic->name);
+        $this->post(route('admin.programs.store'), [
+            'program_id' => $pcic->id,
+            'program_benefit_id' => $benefit->id,
+            'description' => 'New schedule',
+            'start_at' => now()->subHour()->toDateTimeString(),
+            'end_at' => now()->addDay()->toDateTimeString(),
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($user)->get(route('farmer.recommendations'))->assertOk()
+            ->assertSeeText($pcic->name)->assertSeeText($benefit->name)
+            ->assertViewHas('recommendations', fn ($rows) => ! $rows->pluck('benefit.id')->contains($claim->id))
+            ->assertSee('data-benefit-id="'.$benefit->id.'"', false);
+    }
+
     public function test_application_pause_includes_pcic_and_preserves_application_history(): void
     {
         config(['app.benefit_applications_paused' => true]);
