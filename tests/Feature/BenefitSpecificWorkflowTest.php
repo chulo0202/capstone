@@ -832,8 +832,11 @@ class BenefitSpecificWorkflowTest extends TestCase
         $firstEntry = $training->registrations()->create(['farmer_id' => $firstFarmer->id, 'selected_by_admin' => true]);
         $secondEntry = $training->registrations()->create(['farmer_id' => $secondFarmer->id, 'selected_by_admin' => true]);
 
-        $this->actingAs($admin)->get(route('admin.schedules.options'))
-            ->assertOk()->assertSee(route('admin.distribution-batches.create'))->assertDontSee('Create Training');
+        $createSchedule = route('admin.distribution-batches.create');
+        $this->actingAs($admin)->get(route('admin.distribution-batches.index'))
+            ->assertOk()->assertSee('href="'.$createSchedule.'"', false)->assertDontSee(route('admin.schedules.options'));
+        $this->get(route('admin.schedules.options'))->assertRedirect($createSchedule);
+        $this->get($createSchedule)->assertOk()->assertSeeText('Create Distribution');
         $this->get('/admin/trainings/create')->assertNotFound();
         $this->post('/admin/trainings')->assertNotFound();
         $this->post(route('admin.trainings.publish', $training))->assertSessionHas('success');

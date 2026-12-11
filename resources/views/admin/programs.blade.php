@@ -4,6 +4,12 @@
 
 @section('main')
 
+@if (config('app.benefit_applications_paused'))
+    <div class="alert alert-info" role="status">
+        New farmer applications are temporarily paused for all benefits, including PCIC.
+    </div>
+@endif
+
 <div class="container-fluid py-4">
 
     {{-- ============================================================

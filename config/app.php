@@ -67,6 +67,8 @@ return [
 
     'timezone' => env('APP_TIMEZONE', 'UTC'),
 
+    'benefit_applications_paused' => env('BENEFIT_APPLICATIONS_PAUSED', true),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

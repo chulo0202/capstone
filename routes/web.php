@@ -222,7 +222,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/eligibility/{eligibilityRule}', [EligibilityRuleController::class, 'destroy'])
             ->name('eligibility.destroy');
 
-        Route::view('/schedule-options', 'admin.distribution-batches.options')->name('schedules.options');
+        Route::redirect('/schedule-options', '/admin/distribution-batches/create')->name('schedules.options');
         Route::resource('trainings', \App\Http\Controllers\Admin\TrainingScheduleController::class)
             ->only(['show']);
         Route::post('/trainings/{training}/publish', [\App\Http\Controllers\Admin\TrainingScheduleController::class, 'publish'])

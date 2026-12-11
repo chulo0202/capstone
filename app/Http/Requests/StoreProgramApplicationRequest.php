@@ -21,6 +21,8 @@ class StoreProgramApplicationRequest extends FormRequest
 
     public function authorize(): bool
     {
+        abort_if(config('app.benefit_applications_paused'), 403, 'Benefit applications are temporarily paused.');
+
         return $this->user() !== null;
     }
 

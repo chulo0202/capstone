@@ -13,7 +13,7 @@
     </nav>
     <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-outline-secondary" href="{{ route('admin.distributions.index') }}">Distribution Logs</a>
-        <a class="btn btn-fams" href="{{ route('admin.schedules.options') }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Create Schedule</a>
+        <a class="btn btn-fams" href="{{ route('admin.distribution-batches.create') }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Create Schedule</a>
     </div>
 </div>
 

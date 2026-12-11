@@ -17,7 +17,7 @@ class RecommendationController extends Controller
         $recommendations = collect();
         $applicationStatuses = collect();
 
-        if ($farmer && $farmer->profile_completed && $farmer->is_active) {
+        if (! config('app.benefit_applications_paused') && $farmer?->profile_completed && $farmer->is_active) {
             $now = now();
 
             $programs = Program::forFarmerRecommendations()->get();

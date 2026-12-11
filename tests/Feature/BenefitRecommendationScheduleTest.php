@@ -341,6 +341,41 @@ class BenefitRecommendationScheduleTest extends TestCase
         $this->assertDatabaseCount('applications', 0);
     }
 
+    public function test_application_pause_includes_pcic_and_preserves_application_history(): void
+    {
+        config(['app.benefit_applications_paused' => true]);
+
+        [$user, $benefit] = $this->createScenario();
+        $pcic = \App\Models\Program::create([
+            'name' => \App\Models\Program::PCIC_NAME,
+            'description' => 'Crop insurance',
+            'is_active' => true,
+        ]);
+        $pcicBenefit = $pcic->benefits()->create(['name' => 'New Application']);
+        $application = \App\Models\Application::create([
+            'farmer_id' => $user->farmer->id,
+            'program_id' => $benefit->program_id,
+            'program_benefit_id' => $benefit->id,
+            'status' => 'pending',
+            'applied_at' => now(),
+        ]);
+
+        $this->actingAs($user)->get(route('farmer.recommendations'))
+            ->assertOk()
+            ->assertSeeText('Benefit applications are temporarily paused.')
+            ->assertDontSeeText('Apply Now');
+
+        foreach ([$benefit, $pcicBenefit] as $closedBenefit) {
+            $this->postJson(route('farmer.applications.store', $closedBenefit->program_id), [
+                'program_benefit_id' => $closedBenefit->id,
+            ])->assertForbidden();
+        }
+
+        $this->get(route('farmer.applications.index'))->assertOk()->assertSeeText($benefit->name);
+        $this->assertModelExists($application);
+        $this->assertDatabaseCount('applications', 1);
+    }
+
     private function createScenario(): array
     {
         $user = User::factory()->create(['role' => 'farmer']);

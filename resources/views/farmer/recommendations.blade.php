@@ -93,7 +93,11 @@
 @endif
 
 
-@if(!$farmer || !$farmer->profile_completed)
+@if (config('app.benefit_applications_paused'))
+    <div class="alert alert-info" role="status">
+        Benefit applications are temporarily paused. Check <a class="alert-link" href="{{ route('farmer.applications.index') }}">My Applications</a> for submitted applications.
+    </div>
+@elseif (!$farmer || !$farmer->profile_completed)
 
     <div class="alert alert-warning border-0 shadow-sm">
 
