@@ -297,13 +297,12 @@
                         $group = 'Expired / Inactive';
 
                     } elseif ($configurations->contains(
-                        fn ($config) => $config->start_at <= $now
-                            && $config->end_at >= $now
+                        fn ($config) => $config->isCurrentAt($now)
                     )) {
                         $group = 'Active';
 
                     } elseif ($configurations->contains(
-                        fn ($config) => $config->start_at > $now
+                        fn ($config) => $config->superseded_at === null && $config->start_at > $now
                     )) {
                         $group = 'Upcoming';
 

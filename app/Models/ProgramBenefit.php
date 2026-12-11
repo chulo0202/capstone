@@ -76,7 +76,7 @@ class ProgramBenefit extends Model
             return $program->is_active ? 'Active' : 'Inactive';
         }
 
-        if ($this->configurations->contains(fn ($configuration) => $configuration->start_at->gt($now))) {
+        if ($this->configurations->contains(fn ($configuration) => $configuration->superseded_at === null && $configuration->start_at->gt($now))) {
             return 'Upcoming';
         }
 

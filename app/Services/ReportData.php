@@ -35,7 +35,7 @@ class ReportData
                 ->orWhere(fn ($scheduled) => $scheduled->where('start_at', '<=', $period->end)
                     ->where('end_at', '>=', $period->start))
                 ->orWhereHas('activeBenefits.configurations', fn ($schedule) => $schedule
-                    ->where('start_at', '<=', $period->end)->where('end_at', '>=', $period->start))
+                    ->whereNull('superseded_at')->where('start_at', '<=', $period->end)->where('end_at', '>=', $period->start))
                 ->orWhere(fn ($pcic) => $pcic->whereNull('archived_at')->where('name', Program::PCIC_NAME))))
             ->orderBy('name')->get();
     }

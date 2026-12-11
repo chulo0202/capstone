@@ -122,9 +122,12 @@ class ProgramController extends Controller
     {
         $now = now();
 
-        $configurableBenefits = fn ($benefits) => $benefits->whereDoesntHave(
-            'configurations',
-            fn ($configurations) => $configurations->where('end_at', '>=', $now)
+        $configurableBenefits = fn ($benefits) => $benefits->when(
+            ! config('app.benefit_applications_paused'),
+            fn ($query) => $query->whereDoesntHave(
+                'configurations',
+                fn ($configurations) => $configurations->whereNull('superseded_at')->where('end_at', '>=', $now)
+            )
         );
 
         $availablePrograms = Program::withWhereHas('activeBenefits', $configurableBenefits)
@@ -294,10 +297,19 @@ class ProgramController extends Controller
             |--------------------------------------------------------------------------
             */
 
-            $hasExistingConfiguration = DB::table('benefit_configurations')
+            $now = now();
+            $configurations = DB::table('benefit_configurations')
                 ->where('program_benefit_id', $benefit->id)
-                ->where(function ($query) use ($validated) {
-                    $query->where('end_at', '>=', now())
+                ->whereNull('superseded_at');
+
+            if (config('app.benefit_applications_paused')) {
+                (clone $configurations)->where('end_at', '>=', $now)
+                    ->update(['superseded_at' => $now]);
+            }
+
+            $hasExistingConfiguration = $configurations
+                ->where(function ($query) use ($validated, $now) {
+                    $query->where('end_at', '>=', $now)
                         ->orWhere('end_at', '>=', $validated['start_at']);
                 })
                 ->exists();

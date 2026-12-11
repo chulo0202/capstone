@@ -35,11 +35,15 @@ class BenefitConfiguration extends Model
 
     public function isCurrentAt(Carbon $now): bool
     {
-        return $this->start_at->lte($now) && $this->end_at->gte($now);
+        return $this->superseded_at === null && $this->start_at->lte($now) && $this->end_at->gte($now);
     }
 
     public function getStatusAttribute(): string
     {
+        if ($this->superseded_at !== null) {
+            return 'Superseded';
+        }
+
         $now = now();
 
         if ($this->end_at->lt($now)) {

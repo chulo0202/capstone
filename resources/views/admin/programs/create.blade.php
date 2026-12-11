@@ -180,6 +180,8 @@
 
                             @if ($availablePrograms->isEmpty())
                                 <p class="text-muted small mt-2">No benefits are available to configure right now.</p>
+                            @elseif (config('app.benefit_applications_paused'))
+                                <p class="text-muted small mt-2">Applications are paused. Saving a benefit replaces its current or upcoming schedule.</p>
                             @endif
 
                         </div>

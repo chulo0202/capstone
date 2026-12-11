@@ -12,7 +12,7 @@ class BenefitConfigurationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_cannot_configure_benefit_with_active_configuration(): void
+    public function test_admin_can_replace_an_active_configuration_only_while_applications_are_paused(): void
     {
         $admin = User::factory()->create([
             'role' => 'admin',
@@ -40,14 +40,14 @@ class BenefitConfigurationTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $response = $this->actingAs($admin)
-            ->post(route('admin.programs.store'), [
-                'program_id' => $program->id,
-                'program_benefit_id' => $benefit->id,
-                'description' => 'Duplicate configuration',
-                'start_at' => now()->format('Y-m-d H:i:s'),
-                'end_at' => now()->addDays(5)->format('Y-m-d H:i:s'),
-            ]);
+        $payload = [
+            'program_id' => $program->id,
+            'program_benefit_id' => $benefit->id,
+            'description' => 'Duplicate configuration',
+            'start_at' => now()->format('Y-m-d H:i:s'),
+            'end_at' => now()->addDays(5)->format('Y-m-d H:i:s'),
+        ];
+        $response = $this->actingAs($admin)->post(route('admin.programs.store'), $payload);
 
         $response->assertSessionHasErrors('program_benefit_id');
 
@@ -57,6 +57,17 @@ class BenefitConfigurationTest extends TestCase
             'id' => $program->id,
             'description' => 'Original description',
         ]);
+
+        config(['app.benefit_applications_paused' => true]);
+        $this->get(route('admin.programs.create'))->assertOk()
+            ->assertViewHas('availablePrograms', fn ($programs) => $programs->contains($program))
+            ->assertViewHas('programBenefits', fn ($benefits) => $benefits->get($program->id)->pluck('id')->contains($benefit->id));
+
+        $this->post(route('admin.programs.store'), $payload)->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('benefit_configurations', 2);
+        $this->assertNotNull($benefit->configurations()->where('description', 'Existing active configuration')->sole()->superseded_at);
+        $this->assertCount(1, $benefit->configurations->filter(fn ($configuration) => $configuration->isCurrentAt(now())));
     }
 
     public function test_admin_cannot_configure_benefit_with_upcoming_configuration(): void
