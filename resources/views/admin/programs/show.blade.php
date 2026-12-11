@@ -48,7 +48,7 @@
 
         $now = now();
 
-        $pcicOpenYearRound = !$program->archived_at && $program->isYearRoundPcic();
+        $pcicOpenYearRound = !$program->archived_at && $program->isPcicCropInsurance();
 
         if ($program->archived_at) {
             $statusLabel = 'Archived';
@@ -307,7 +307,7 @@
                         $group = 'Upcoming';
 
                     } elseif (
-                        $program->isYearRoundPcic()
+                        $program->isPcicCropInsurance()
                         && $configurations->isEmpty()
                         && $program->start_at !== null
                         && $program->end_at !== null

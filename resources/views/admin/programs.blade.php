@@ -198,7 +198,7 @@
                         @forelse($programs as $program)
 
                             @php
-                                $pcicOpenYearRound = !$program->archived_at && $program->isYearRoundPcic();
+                                $pcicOpenYearRound = !$program->archived_at && $program->isPcicCropInsurance();
 
                                 if ($program->archived_at) {
 

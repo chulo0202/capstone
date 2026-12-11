@@ -55,8 +55,8 @@ class ProgramBenefit extends Model
         }
 
         if ($program->isPcicCropInsurance()) {
-            return $program->isYearRoundPcic() && ($this->name === 'New Application'
-                || ($this->name === 'Claim for Indemnity' && $this->always_active));
+            return $this->name === 'New Application'
+                || ($this->name === 'Claim for Indemnity' && $this->always_active);
         }
 
         return $this->always_active && $this->configurations->isEmpty();
@@ -97,11 +97,7 @@ class ProgramBenefit extends Model
             return false;
         }
 
-        if ($program->isPcicCropInsurance() && ! in_array($this->name, ['New Application', 'Claim for Indemnity'], true)) {
-            return false;
-        }
-
-        if ($program->isYearRoundPcic()) {
+        if ($program->isPcicCropInsurance()) {
             return match ($this->name) {
                 'Claim for Indemnity', 'New Application' => $this->isOpenYearRound($program) || $program->is_active,
                 default => false,
@@ -114,10 +110,6 @@ class ProgramBenefit extends Model
 
         if ($this->configurations->isNotEmpty()) {
             return $this->configurations->contains(fn ($configuration) => $configuration->isCurrentAt($now));
-        }
-
-        if ($program->isPcicCropInsurance()) {
-            return false;
         }
 
         if ($this->always_active) {

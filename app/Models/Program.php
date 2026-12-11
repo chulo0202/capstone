@@ -30,7 +30,6 @@ class Program extends Model
     {
         return [
             'is_active' => 'boolean',
-            'pcic_requires_schedule' => 'boolean',
             'start_at' => 'datetime',
             'end_at' => 'datetime',
             'archived_at' => 'datetime',
@@ -69,7 +68,7 @@ class Program extends Model
     {
         return $query->whereNull('archived_at')
             ->where(fn (Builder $programs) => $programs->where('is_active', true)
-                ->orWhere(fn ($pcic) => $pcic->where('name', self::PCIC_NAME)->where('pcic_requires_schedule', false)))
+                ->orWhere('name', self::PCIC_NAME))
             ->with(['eligibilityRule', 'activeBenefits.configurations']);
     }
 
@@ -81,11 +80,6 @@ class Program extends Model
     public function isPcicCropInsurance(): bool
     {
         return $this->name === self::PCIC_NAME;
-    }
-
-    public function isYearRoundPcic(): bool
-    {
-        return $this->isPcicCropInsurance() && ! $this->pcic_requires_schedule;
     }
 
     public function distributions(): HasMany

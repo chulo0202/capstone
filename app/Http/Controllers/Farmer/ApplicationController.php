@@ -160,6 +160,7 @@ class ApplicationController extends Controller
                         ->where('farmer_id', $lockedFarmer->id)
                         ->where('program_id', $lockedProgram->id)
                         ->where('program_benefit_id', $benefit->id)
+                        ->whereNull('pcic_reapplication_reset_at')
                         ->first();
 
                     if ($existingApplication) {

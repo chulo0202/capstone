@@ -51,6 +51,7 @@ class RecommendationController extends Controller
                 ->values();
 
             $applicationStatuses = Application::where('farmer_id', $farmer->id)
+                ->whereNull('pcic_reapplication_reset_at')
                 ->get(['program_id', 'program_benefit_id', 'status'])
                 ->mapWithKeys(fn (Application $application) => [
                     "{$application->program_id}:{$application->program_benefit_id}" => $application->status,

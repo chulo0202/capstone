@@ -140,6 +140,16 @@ class PcicClaimWorkflowTest extends TestCase
         $application = Application::sole();
         $this->assertEquals([$lot, $secondLot], $application->detail->details['lots']);
 
+        $application->forceFill(['pcic_reapplication_reset_at' => now()])->save();
+        $this->get(route('farmer.recommendations'))->assertOk()
+            ->assertSee('data-benefit-id="'.$benefit->id.'"', false);
+        $this->post(route('farmer.applications.store', $program), $data + ['lots' => [$lot, $secondLot]])
+            ->assertSessionHas('success');
+        $this->postJson(route('farmer.applications.store', $program), $data + ['lots' => [$lot, $secondLot]])
+            ->assertUnprocessable();
+        $this->assertModelExists($application);
+        $this->assertDatabaseCount('applications', 2);
+
         $download = route('admin.applications.submitted-form', $application);
         $this->get($download)->assertForbidden();
         $this->actingAs($this->makeAdmin())->get(route('admin.applications.show', $application))
