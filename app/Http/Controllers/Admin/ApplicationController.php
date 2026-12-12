@@ -25,7 +25,10 @@ class ApplicationController extends Controller
         $query = Application::where(fn ($query) => $query->withCurrentBenefit()->orWhereHas(
             'program',
             fn ($program) => $program->where('name', Program::PCIC_NAME)
-        ))->with([
+        ))->whereDoesntHave('program', fn ($program) => $program->whereIn('name', [
+            'Training and Technology Demonstrations',
+            'Agricultural Loans',
+        ]))->with([
             'farmer.user',
             'program',
             'benefit',
