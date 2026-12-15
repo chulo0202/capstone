@@ -840,7 +840,8 @@ class BenefitSpecificWorkflowTest extends TestCase
         $this->get('/admin/trainings/create')->assertNotFound();
         $this->post('/admin/trainings')->assertNotFound();
         $this->post(route('admin.trainings.publish', $training))->assertSessionHas('success');
-        $this->get(route('admin.distribution-batches.index'))->assertOk()->assertSee($title);
+        $this->get(route('admin.distribution-batches.index'))->assertOk()->assertDontSee($title);
+        $this->get(route('admin.distribution-batches.index', ['type' => 'training']))->assertOk()->assertDontSee($title);
         $this->get(route('admin.trainings.show', $training))->assertOk()->assertSee('Confirm Slot');
         $this->post(route('admin.trainings.review', [$training, $firstEntry]), ['status' => 'confirmed'])
             ->assertSessionHas('success');

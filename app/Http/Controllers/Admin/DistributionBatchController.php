@@ -26,23 +26,18 @@ class DistributionBatchController extends Controller
 {
     private const NON_DISTRIBUTION_MESSAGE = 'This program does not use distribution scheduling.';
 
-    public function index(Request $request): View
+    public function index(): View
     {
-        $distributions = DB::table('distribution_batches as batches')
+        $schedules = DB::table('distribution_batches as batches')
             ->join('programs', 'programs.id', '=', 'batches.program_id')
             ->join('program_benefits as benefits', 'benefits.id', '=', 'batches.program_benefit_id')
             ->whereIn('programs.name', Program::DISTRIBUTION_PROGRAMS)
             ->select('batches.id', 'batches.name as title', 'batches.scheduled_date', 'batches.status', 'programs.name as program', 'benefits.name as detail')
-            ->selectRaw("'distribution' as type");
-        $trainings = DB::table('training_sessions')
-            ->select('id', 'title', 'scheduled_date', 'status')
-            ->selectRaw('? as program, topic as detail, ? as type', ['Training and Technology Demonstrations', 'training']);
-        $type = $request->query('type');
-        $schedules = DB::query()->fromSub($distributions->unionAll($trainings), 'schedules')
-            ->when(in_array($type, ['distribution', 'training'], true), fn ($query) => $query->where('type', $type))
-            ->orderByDesc('scheduled_date')->orderBy('type')->orderByDesc('id')->paginate(15)->withQueryString();
+            ->orderByDesc('batches.scheduled_date')
+            ->orderByDesc('batches.id')
+            ->paginate(15);
 
-        return view('admin.distribution-batches.index', compact('schedules', 'type'));
+        return view('admin.distribution-batches.index', compact('schedules'));
     }
 
     public function create(Request $request, DistributionReleaseService $releases): View|JsonResponse

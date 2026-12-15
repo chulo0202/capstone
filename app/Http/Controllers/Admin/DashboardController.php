@@ -17,7 +17,11 @@ class DashboardController extends Controller
             'totalFarmers' => Farmer::count(),
             'totalPrograms' => Program::where('is_active', true)->count(),
             'totalBeneficiaries' => Distribution::distinct('farmer_id')->count('farmer_id'),
-            'recentDistributions' => Distribution::with(['farmer', 'program'])->latest()->take(5)->get(),
+            'recentDistributions' => Distribution::with(['farmer', 'program'])
+                ->whereDoesntHave('program', fn ($program) => $program->where('name', 'Equipment and Machinery Support'))
+                ->latest()
+                ->take(5)
+                ->get(),
             'recentAnnouncements' => Announcement::latest()->take(3)->get(),
         ]);
     }
