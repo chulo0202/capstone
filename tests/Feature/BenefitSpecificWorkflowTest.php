@@ -1242,7 +1242,10 @@ class BenefitSpecificWorkflowTest extends TestCase
         $farmer->forceFill(['full_name' => 'January Report Farmer', 'created_at' => '2027-01-31 23:59:59'])->save();
         $outside->forceFill(['full_name' => 'February Excluded Farmer', 'created_at' => '2027-02-01 00:00:00'])->save();
 
-        $program = $this->createProgram();
+        $program = $this->createProgram('Seed Subsidies');
+        $pcic = $this->createProgram(Program::PCIC_NAME);
+        $this->createProgram('Agricultural Loans');
+        $this->createProgram('Training and Technology Demonstrations');
         $benefit = $this->createBenefit($program, 'Report benefit');
         $application = $this->makeBenefitApplication($farmer, $program, $benefit, 'approved');
         $application->update(['applied_at' => '2027-01-10', 'remarks' => '=1+1']);
@@ -1252,11 +1255,17 @@ class BenefitSpecificWorkflowTest extends TestCase
             'farmer_id' => $farmer->id, 'program_id' => $program->id, 'program_benefit_id' => $benefit->id,
             'application_id' => $application->id, 'released_by' => $admin->id, 'distributed_at' => '2027-01-12',
         ])->forceFill(['created_at' => '2027-01-12'])->save();
+        \App\Models\Distribution::create([
+            'farmer_id' => $farmer->id, 'program_id' => $pcic->id,
+            'released_by' => $admin->id, 'distributed_at' => '2027-01-13',
+        ])->forceFill(['created_at' => '2027-01-13'])->save();
         $this->actingAs($admin);
         $filters = ['academic_year' => '2026-2027', 'month' => '01'];
 
         $this->get(route('admin.analytics.index', $filters))->assertOk()
             ->assertViewHas('totalFarmers', 1)->assertViewHas('totalDistributions', 1)
+            ->assertViewHas('distributionsPerProgram', fn ($programs) => $programs->pluck('name')->all() === ['Seed Subsidies'])
+            ->assertViewHas('distributionLogs', fn ($logs) => $logs->pluck('program_id')->all() === [$program->id])
             ->assertSee('January 2027')->assertSee('month=01');
 
         $pdf = $this->get(route('admin.reports.pdf', $filters))->assertOk()->assertDownload('fams-report-2027-01.pdf');
@@ -1273,7 +1282,7 @@ class BenefitSpecificWorkflowTest extends TestCase
             $this->assertSame('=1+1', $applicationSheet->getCell('I2')->getValue());
             $this->assertSame('s', $applicationSheet->getCell('I2')->getDataType());
             $this->assertSame(2, $workbook->getSheetByName('Farmers')->getHighestDataRow());
-            $this->assertSame(2, $workbook->getSheetByName('Distributions')->getHighestDataRow());
+            $this->assertSame(3, $workbook->getSheetByName('Distributions')->getHighestDataRow());
         } finally {
             unlink($path);
         }

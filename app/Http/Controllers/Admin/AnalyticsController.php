@@ -312,8 +312,12 @@ class AnalyticsController extends Controller
         |--------------------------------------------------------------------------
         */
 
+        $distributionPrograms = fn (Builder $query) => $query
+            ->whereNull('archived_at')
+            ->whereIn('name', Program::DISTRIBUTION_PROGRAMS);
+
         $distributionQuery = $periodRecords(Distribution::query())
-            ->whereHas('program', fn (Builder $program) => $program->whereNull('archived_at'));
+            ->whereHas('program', $distributionPrograms);
 
         $totalDistributions = (clone $distributionQuery)->count();
 
@@ -344,7 +348,7 @@ class AnalyticsController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $distributionsPerProgram = Program::query()->whereNull('archived_at')
+        $distributionsPerProgram = $distributionPrograms(Program::query())
             ->withCount(['distributions' => $periodRecords])
             ->orderByDesc('distributions_count')
             ->get();
