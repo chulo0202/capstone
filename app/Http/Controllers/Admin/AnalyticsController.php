@@ -127,7 +127,11 @@ class AnalyticsController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $programQuery = Program::query()->whereNull('archived_at');
+        $inScopePrograms = fn (Builder $query) => $query
+            ->whereNull('archived_at')
+            ->whereIn('name', [...Program::DISTRIBUTION_PROGRAMS, Program::PCIC_NAME]);
+
+        $programQuery = $inScopePrograms(Program::query());
         $totalPrograms = (clone $programQuery)->count();
 
         $excludeArchivedBenefits = fn (Builder $query) => $query
@@ -145,29 +149,19 @@ class AnalyticsController extends Controller
         */
 
         $activePrograms = (clone $programQuery)
-            ->whereNotNull('start_at')
-            ->whereNotNull('end_at')
-            ->where('start_at', '<=', $now)
-            ->where('end_at', '>=', $now)
+            ->where(fn (Builder $programs) => $programs->where('name', Program::PCIC_NAME)
+                ->orWhere(fn (Builder $scheduled) => $scheduled->where('is_active', true)
+                    ->where('start_at', '<=', $now)
+                    ->where('end_at', '>=', $now)))
             ->count();
 
         $upcomingPrograms = (clone $programQuery)
-            ->whereNotNull('start_at')
+            ->where('name', '!=', Program::PCIC_NAME)
+            ->where('is_active', true)
             ->where('start_at', '>', $now)
             ->count();
 
-        $inactivePrograms = (clone $programQuery)
-            ->where(function ($query) use ($now) {
-                $query
-                    ->where(function ($query) use ($now) {
-                        $query
-                            ->whereNotNull('end_at')
-                            ->where('end_at', '<', $now);
-                    })
-                    ->orWhereNull('start_at')
-                    ->orWhereNull('end_at');
-            })
-            ->count();
+        $inactivePrograms = $totalPrograms - $activePrograms - $upcomingPrograms;
 
         /*
         |--------------------------------------------------------------------------
@@ -193,7 +187,7 @@ class AnalyticsController extends Controller
             ->pluck('id');
 
         $recommendationQuery = $excludeArchivedBenefits(Recommendation::query())
-            ->whereHas('program', fn (Builder $program) => $program->whereNull('archived_at'))
+            ->whereHas('program', $inScopePrograms)
             ->whereIn('farmer_id', $periodFarmerIds);
 
         $eligibleFarmers = (clone $recommendationQuery)
@@ -350,7 +344,7 @@ class AnalyticsController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $distributionsPerProgram = (clone $programQuery)
+        $distributionsPerProgram = Program::query()->whereNull('archived_at')
             ->withCount(['distributions' => $periodRecords])
             ->orderByDesc('distributions_count')
             ->get();
