@@ -3,12 +3,10 @@
 namespace App\Services;
 
 use App\Models\Announcement;
-use App\Models\Application;
 use App\Models\Distribution;
 use App\Models\DistributionAssignment;
 use App\Models\Farmer;
 use App\Models\PcicTrackingUpdate;
-use App\Models\TrainingRegistration;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -39,9 +37,7 @@ class FarmerNotifications
                     'announcements' => ['Announcement', $item->title],
                     'schedules' => ['Scheduled distribution', $item->batch->name],
                     'distributions' => ['Benefit received', $item->benefit?->name ?? $item->program->name],
-                    'loanDecisions' => ['Loan application '.ucfirst($item->status), $item->benefit?->name ?? 'Agricultural Loans'],
                     'pcicUpdates' => ['PCIC update', PcicTrackingUpdate::STATUSES[$item->status]],
-                    'trainingUpdates' => ['Training '.ucfirst($item->status), $item->trainingSession->title],
                 };
             }
         }
@@ -95,16 +91,6 @@ class FarmerNotifications
             'distributions' => [
                 Distribution::with(['program', 'benefit'])->where('farmer_id', $farmer->id),
                 'distributed_at', 5,
-            ],
-            'trainingUpdates' => [
-                TrainingRegistration::with('trainingSession')->where('farmer_id', $farmer->id)
-                    ->whereIn('status', ['confirmed', 'rejected']),
-                'updated_at', 10,
-            ],
-            'loanDecisions' => [
-                Application::with('benefit')->where('farmer_id', $farmer->id)
-                    ->whereNotNull('loan_decision_attachment_path')->whereIn('status', ['approved', 'rejected']),
-                'reviewed_at', 10,
             ],
             'pcicUpdates' => [
                 PcicTrackingUpdate::whereHas('application', fn ($query) => $query->where('farmer_id', $farmer->id))

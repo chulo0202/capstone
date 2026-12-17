@@ -7,8 +7,6 @@
 @php
     $categories = [
         'distribution' => ['Distribution Updates', 'bi-box-seam', $schedules->count() + $distributions->count()],
-        'training' => ['Training Updates', 'bi-calendar-event', $trainingUpdates->count()],
-        'loans' => ['Agricultural Loan Decisions', 'bi-file-earmark-text', $loanDecisions->count()],
         'pcic' => ['PCIC Updates', 'bi-shield-check', $pcicUpdates->count()],
         'announcement' => ['Announcements', 'bi-megaphone', $announcements->count()],
     ];
@@ -96,27 +94,6 @@
                         @if ($count)
                             <p class="text-muted small mb-0" data-distribution-empty role="status" hidden></p>
                         @endif
-                    @elseif ($key === 'training')
-                        @foreach ($trainingUpdates as $registration)
-                            @include('farmer.partials.notification-item', [
-                                'itemIcon' => $icon,
-                                'title' => $registration->trainingSession->title,
-                                'badge' => ucfirst($registration->status),
-                                'badgeStyle' => $registration->status === 'confirmed' ? 'text-bg-success' : 'text-bg-danger',
-                                'description' => $registration->reason ?? ($registration->trainingSession->scheduled_date->format('M j, Y').' · '.$registration->trainingSession->venue),
-                            ])
-                        @endforeach
-                    @elseif ($key === 'loans')
-                        @foreach ($loanDecisions as $decision)
-                            @include('farmer.partials.notification-item', [
-                                'href' => route('farmer.applications.index').'#application-'.$decision->id,
-                                'attachmentHref' => route('loans.decision-attachment', $decision),
-                                'itemIcon' => $icon,
-                                'title' => ($decision->benefit?->name ?? 'Agricultural Loan').' · '.ucfirst($decision->status).' by MAO',
-                                'description' => $decision->remarks,
-                                'action' => 'View application',
-                            ])
-                        @endforeach
                     @elseif ($key === 'pcic')
                         @foreach ($pcicUpdates as $update)
                             @include('farmer.partials.notification-item', [
